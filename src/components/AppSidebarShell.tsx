@@ -290,26 +290,32 @@ export function AppSidebarShell() {
               </React.Fragment>
             ))}
         </div>
-        {platformNavigationRole && (
-          <div className="shrink-0 border-t border-border px-2 py-3 space-y-1">
-            <NavItem
-              item={{
-                href: `${import.meta.env.VITE_PLATFORM_URL || 'http://localhost:3000'}/platform-users`,
-                icon: <Users className="h-4 w-4" />,
-                label: 'Platform User Management',
-              }}
-              collapsed={collapsed}
-            />
-            <NavItem
-              item={{
-                href: `${import.meta.env.VITE_PLATFORM_URL || 'http://localhost:3000'}/platform-customers`,
-                icon: <ArrowLeft className="h-4 w-4" />,
-                label: 'Back to Platform Customers',
-              }}
-              collapsed={collapsed}
-            />
-          </div>
-        )}
+ {platformNavigationRole && (
+  <div className="shrink-0 border-t border-border px-2 py-3 space-y-1">
+    <NavItem
+      item={{
+        href: `${import.meta.env.VITE_PLATFORM_URL ||
+          (import.meta.env.DEV
+            ? 'http://localhost:3000'
+            : 'https://safeguard-rms-production.up.railway.app')}/platform-users`,
+        icon: <Users className="h-4 w-4" />,
+        label: 'Platform User Management',
+      }}
+      collapsed={collapsed}
+    />
+    <NavItem
+      item={{
+        href: `${import.meta.env.VITE_PLATFORM_URL ||
+          (import.meta.env.DEV
+            ? 'http://localhost:3000'
+            : 'https://safeguard-rms-production.up.railway.app')}/platform-customers`,
+        icon: <ArrowLeft className="h-4 w-4" />,
+        label: 'Back to Platform Customers',
+      }}
+      collapsed={collapsed}
+    />
+  </div>
+)}
       </div>
     </TooltipProvider>
   )
