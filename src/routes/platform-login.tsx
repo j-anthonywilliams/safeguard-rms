@@ -100,9 +100,12 @@ function PlatformLogin() {
         params.has('client_id') &&
         params.has('response_type') &&
         params.has('redirect_uri')
-      const callbackURL = hasOidcRequest
-        ? `/api/platform-auth/oauth2/authorize${window.location.search}`
-        : '/platform-customers'
+      const callbackURL = new URL(
+        hasOidcRequest
+          ? `/api/platform-auth/oauth2/authorize${window.location.search}`
+          : '/platform-customers',
+        window.location.origin,
+      ).toString()
 
       const response = await fetch('/api/platform-auth/sign-in/social', {
         method: 'POST',
