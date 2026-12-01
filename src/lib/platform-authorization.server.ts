@@ -61,7 +61,7 @@ export async function getCustomerMemberships(
         ON m.customer_id = c.id
        AND m.user_id = $1
        AND m.status = 'active'
-      WHERE c.status = 'active'
+      WHERE (c.status = 'active' OR $2::text = 'backend')
         AND (
           m.id IS NOT NULL
           OR $2::text IN ('support', 'backend')

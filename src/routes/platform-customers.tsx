@@ -1,3 +1,4 @@
+import { getCustomerEdit, saveCustomerEdit } from '@/lib/platform-customer-edit.functions'
 import { canRegisterCustomers, registerPlatformCustomer } from '@/lib/platform-customer-registration.functions'
 
 import { useEffect, useState } from 'react'
@@ -100,6 +101,16 @@ function PlatformCustomers() {
     }
   }, [])
 
+  const [edit, setEdit] = useState<Awaited<ReturnType<typeof getCustomerEdit>> | null>(null)
+  const [editBusy, setEditBusy] = useState(false)
+  const [editMessage, setEditMessage] = useState('')
+  async function beginEdit(customerId: string) {
+    setEditBusy(true); setEditMessage(''); setError(null)
+    try { setEdit(await getCustomerEdit({ data: { customerId } })) }
+    catch (err) { setError(err instanceof Error ? err.message : 'Unable to edit customer') }
+    finally { setEditBusy(false) }
+  }
+
   async function openCustomer(customerId: string) {
     setOpening(customerId)
     setError(null)
@@ -162,6 +173,7 @@ function PlatformCustomers() {
                 setRegistrationMessage(null)
                 try {
                   await registerPlatformCustomer({ data: { customerCode, name: customerName, websiteSlug } })
+                  setCustomers(await getMyPlatformMemberships())
                   setRegistrationMessage('Customer registered successfully.')
                   setCustomerCode(''); setCustomerName(''); setWebsiteSlug('')
                   setShowRegistration(false)
@@ -171,7 +183,7 @@ function PlatformCustomers() {
               }}>
                 <input aria-label="Customer code" required placeholder="Customer code (DEV002)" className="rounded border bg-background p-2" value={customerCode} onChange={e => setCustomerCode(e.target.value)} />
                 <input aria-label="Customer name" required placeholder="Customer name" className="rounded border bg-background p-2" value={customerName} onChange={e => setCustomerName(e.target.value)} />
-                <input aria-label="Website slug" required placeholder="Website slug (dev002)" className="rounded border bg-background p-2" value={websiteSlug} onChange={e => setWebsiteSlug(e.target.value)} />
+                <input aria-label="Portal slug" required placeholder="Portal slug (dev002)" className="rounded border bg-background p-2" value={websiteSlug} onChange={e => setWebsiteSlug(e.target.value)} />
                 <button type="submit" disabled={registering} className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">Register Customer</button>
               </form>
             )}
@@ -189,6 +201,26 @@ function PlatformCustomers() {
           </div>
         )}
 
+        {edit && (
+          <form className="grid gap-3 rounded-lg border p-5" onSubmit={async event => {
+            event.preventDefault(); setEditBusy(true); setEditMessage('')
+            try {
+              await saveCustomerEdit({ data: edit })
+              setCustomers(await getMyPlatformMemberships())
+              setEdit(null); setError(null); setRegistrationMessage('Customer configuration saved.')
+            } catch (err) { setEditMessage(err instanceof Error ? err.message : 'Save failed') }
+            finally { setEditBusy(false) }
+          }}>
+            <h2 className="font-semibold">Edit Customer — {edit.customerCode}</h2>
+            <label>Customer name<input required className="block w-full rounded border bg-background p-2" value={edit.name} onChange={e => setEdit({...edit, name:e.target.value})}/></label>
+            <label>Status<select className="block w-full rounded border bg-background p-2" value={edit.status} onChange={e => setEdit({...edit,status:e.target.value})}><option value="active">Active</option><option value="inactive">Inactive</option><option value="suspended">Suspended</option></select></label>
+            <label>Customer portal URL<input className="block w-full rounded border bg-background p-2" placeholder="https://dev001.safeguard-rms.com" value={edit.portalUrl} onChange={e => setEdit({...edit,portalUrl:e.target.value,portalActive:false})}/></label>
+            <p className="text-sm text-muted-foreground">Leave blank if not provisioned. Saving does not deploy a portal or configure DNS. Enable routing only after verifying the deployment belongs to this customer.</p>
+            <label><input type="checkbox" checked={edit.portalActive} onChange={e => setEdit({...edit,portalActive:e.target.checked})}/> Enable portal routing</label>
+            {editMessage && <p role="alert" className="text-destructive">{editMessage}</p>}
+            <div className="flex gap-2"><button disabled={editBusy} className="rounded bg-primary px-4 py-2 text-primary-foreground">Save Customer</button><button type="button" disabled={editBusy} onClick={() => setEdit(null)} className="rounded border px-4 py-2">Cancel</button></div>
+          </form>
+        )}
         {loading ? (
           <p>Loading customers...</p>
         ) : customers.length === 0 ? (
@@ -214,6 +246,8 @@ function PlatformCustomers() {
                   </p>
                 </div>
 
+                <div className="flex flex-wrap gap-2">
+                {customer.platformRole === 'backend' && <button type="button" disabled={editBusy} onClick={() => void beginEdit(customer.customerId)} className="rounded border px-4 py-2">Edit Customer</button>}
                 <button
                   type="button"
                   disabled={
@@ -229,6 +263,7 @@ function PlatformCustomers() {
                       ? 'Not assigned'
                       : 'Open Customer'}
                 </button>
+                </div>
               </div>
             ))}
           </div>
