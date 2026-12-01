@@ -31,6 +31,34 @@ function PlatformCustomers() {
   useEffect(() => {
     void canRegisterCustomers().then(setMayRegister).catch(() => setMayRegister(false))
   }, [])
+  const [authenticated, setAuthenticated] = useState(false)
+  const [linking, setLinking] = useState(false)
+  const [linkMessage, setLinkMessage] = useState<string | null>(null)
+
+  async function linkGoogle() {
+    if (linking || !authenticated) return
+    setLinking(true)
+    setLinkMessage(null)
+    try {
+      const callbackURL = new URL('/platform-customers', window.location.origin)
+      callbackURL.searchParams.set('googleLink', 'complete')
+      const errorCallbackURL = new URL('/platform-customers', window.location.origin)
+      errorCallbackURL.searchParams.set('googleLink', 'failed')
+      const response = await fetch('/api/platform-auth/link-social', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'google', callbackURL: callbackURL.href, errorCallbackURL: errorCallbackURL.href }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok || !result?.url) throw new Error(result?.message || 'Unable to link Google account')
+      window.location.assign(result.url)
+    } catch (err) {
+      setLinkMessage(err instanceof Error ? err.message : 'Unable to link Google account')
+      setLinking(false)
+    }
+  }
+
   const [loading, setLoading] = useState(true)
   const [opening, setOpening] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -40,7 +68,19 @@ function PlatformCustomers() {
 
     getMyPlatformMemberships()
       .then(result => {
-        if (active) setCustomers(result)
+        if (active) {
+          setCustomers(result)
+          setAuthenticated(true)
+          const params = new URLSearchParams(window.location.search)
+          if (params.has('googleLink')) {
+            setLinkMessage(params.has('error') || params.get('googleLink') === 'failed'
+              ? 'Google linking failed. Sign in with your password and retry with the matching Google account.'
+              : 'Google linking flow returned. Sign out and test Google sign-in to confirm.')
+            params.delete('googleLink')
+            params.delete('error')
+            window.history.replaceState(window.history.state, '', window.location.pathname + (params.size ? '?' + params.toString() : '') + window.location.hash)
+          }
+        }
       })
       .catch(err => {
         if (active) {
@@ -96,6 +136,16 @@ function PlatformCustomers() {
           <p className="mt-2 text-muted-foreground">Customer Directory</p>
           {mayRegister && <a href="/platform-users" className="mt-3 inline-block text-sm underline">Platform User Management</a>}
         </div>
+        {authenticated && (
+          <section className="space-y-2 rounded-lg border p-4">
+            <h2 className="font-semibold">Platform sign-in methods</h2>
+            <p className="text-sm text-muted-foreground">Link the Google account matching your platform email. Your password remains available.</p>
+            <button type="button" disabled={linking} onClick={() => void linkGoogle()} className="rounded border px-3 py-2 disabled:opacity-50">
+              {linking ? 'Connecting...' : 'Link Google Account'}
+            </button>
+            {linkMessage && <p role="status" className="text-sm">{linkMessage}</p>}
+          </section>
+        )}
         {mayRegister && (
           <div className="space-y-3 rounded-lg border p-4">
             <div className="flex items-center justify-between">

@@ -160,7 +160,7 @@ function NavItem({
       )}
     >
       <span className="shrink-0">{item.icon}</span>
-      {!collapsed && <span className="truncate">{item.label}</span>}
+      {!collapsed && <span className="min-w-0 break-words">{item.label}</span>}
     </a>
   )
 
@@ -267,6 +267,22 @@ export function AppSidebarShell() {
           </Tooltip>
         </div>
 
+        {platformNavigationRole && (
+          <div className="shrink-0 border-b border-border px-2 py-2">
+    <NavItem
+      item={{
+        href: `${import.meta.env.VITE_PLATFORM_URL ||
+          (import.meta.env.DEV
+            ? 'http://localhost:3000'
+            : 'https://safeguard-rms-production.up.railway.app')}/platform-customers`,
+        icon: <ArrowLeft className="h-4 w-4" />,
+        label: 'Return to Customer Management',
+      }}
+      collapsed={collapsed}
+    />
+          </div>
+        )}
+
         {/* Nav */}
         <div className="flex-1 min-h-0 overflow-hidden px-2 py-2 space-y-0.5">
           {!collapsed && (
@@ -300,17 +316,6 @@ export function AppSidebarShell() {
             : 'https://safeguard-rms-production.up.railway.app')}/platform-users`,
         icon: <Users className="h-4 w-4" />,
         label: 'Platform User Management',
-      }}
-      collapsed={collapsed}
-    />
-    <NavItem
-      item={{
-        href: `${import.meta.env.VITE_PLATFORM_URL ||
-          (import.meta.env.DEV
-            ? 'http://localhost:3000'
-            : 'https://safeguard-rms-production.up.railway.app')}/platform-customers`,
-        icon: <ArrowLeft className="h-4 w-4" />,
-        label: 'Back to Platform Customers',
       }}
       collapsed={collapsed}
     />

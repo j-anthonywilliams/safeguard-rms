@@ -71,9 +71,10 @@ function createPlatformAuth() {
     account: {
       accountLinking: {
         enabled: true,
-        disableImplicitLinking: false,
+        disableImplicitLinking: true,
         requireEmailVerification: true,
-        trustedProviders: ['google'],
+        // Do not bypass provider email verification for explicit linking.
+        trustedProviders: [],
         allowDifferentEmails: false,
         updateUserInfoOnLink: false,
       },
