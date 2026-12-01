@@ -68,6 +68,16 @@ function createPlatformAuth() {
 
     database: getPlatformDb(),
 
+    account: {
+      accountLinking: {
+        enabled: true,
+        disableImplicitLinking: false,
+        trustedProviders: ['google'],
+        allowDifferentEmails: false,
+        updateUserInfoOnLink: false,
+      },
+    },
+
     emailAndPassword: {
       enabled: true,
     },
