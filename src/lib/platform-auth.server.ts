@@ -56,7 +56,10 @@ function createPlatformAuth() {
   return betterAuth({
     baseURL,
     basePath: '/api/platform-auth',
-
+    
+    onAPIError: {
+      errorURL: '/platform-login',
+    },
     secret,
 
     advanced: {

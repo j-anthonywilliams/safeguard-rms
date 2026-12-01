@@ -111,7 +111,14 @@ function PlatformLogin() {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider: 'google', callbackURL }),
+        body: JSON.stringify({
+          provider: 'google',
+          callbackURL,
+          errorCallbackURL: new URL(
+            '/platform-login',
+            window.location.origin,
+          ).toString(),
+        }),
       })
       const result = await response.json().catch(() => null)
       if (!response.ok || !result?.url) {
