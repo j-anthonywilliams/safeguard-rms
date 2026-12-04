@@ -53,7 +53,7 @@ export async function resolveCustomerRoute(
 
   const isLocalDevelopment =
     process.env.NODE_ENV === 'development' &&
-    ['localhost', '127.0.0.1'].includes(url.hostname)
+    ['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname)
 
   if (
     url.protocol !== 'https:' &&

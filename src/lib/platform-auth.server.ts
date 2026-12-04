@@ -85,8 +85,8 @@ function createPlatformAuth() {
     },
 
     trustedOrigins: [
-      'http://localhost:3000',
-      'http://localhost:3001',
+      'https://login.safeguard-rms.com',
+      'https://platform.safeguard-rms.com',
     ],
     
     socialProviders:

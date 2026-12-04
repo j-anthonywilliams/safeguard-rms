@@ -17,11 +17,10 @@ export const Route = createFileRoute('/platform-login')({
 function PlatformLogin() {
   // Global authentication belongs to the central platform, never a customer app.
   useEffect(() => {
-    const platformOrigin =
-      import.meta.env.VITE_PLATFORM_URL ||
-      (import.meta.env.DEV
-        ? 'http://localhost:3000'
-        : 'https://safeguard-rms-production.up.railway.app')
+    const loginOrigin = 'https://login.safeguard-rms.com'
+
+    const platformOrigin = loginOrigin
+
     const destination = new URL('/platform-login', platformOrigin)
     if (window.location.origin !== destination.origin) {
       destination.search = window.location.search
@@ -131,14 +130,10 @@ function PlatformLogin() {
     }
   }
 
-  const platformOrigin =
-    import.meta.env.VITE_PLATFORM_URL ||
-    (import.meta.env.DEV
-      ? 'http://localhost:3000'
-      : 'https://safeguard-rms-production.up.railway.app')
-  if (typeof window !== 'undefined' && window.location.origin !== new URL(platformOrigin).origin) {
-    return <main className="p-6 text-sm">Redirecting to platform sign-in...</main>
-  }
+  const platformOrigin = 'https://login.safeguard-rms.com'
+    if (typeof window !== 'undefined' && window.location.origin !== new URL(platformOrigin).origin) {
+      return <main className="p-6 text-sm">Redirecting to platform sign-in...</main>
+    }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">

@@ -272,9 +272,7 @@ export function AppSidebarShell() {
     <NavItem
       item={{
         href: `${import.meta.env.VITE_PLATFORM_URL ||
-          (import.meta.env.DEV
-            ? 'http://localhost:3000'
-            : 'https://safeguard-rms-production.up.railway.app')}/platform-customers`,
+          'https://platform.safeguard-rms.com'}/platform-customers`,
         icon: <ArrowLeft className="h-4 w-4" />,
         label: 'Return to Customer Management',
       }}
@@ -311,9 +309,7 @@ export function AppSidebarShell() {
     <NavItem
       item={{
         href: `${import.meta.env.VITE_PLATFORM_URL ||
-          (import.meta.env.DEV
-            ? 'http://localhost:3000'
-            : 'https://safeguard-rms-production.up.railway.app')}/platform-users`,
+          'https://platform.safeguard-rms.com'}/platform-users`,
         icon: <Users className="h-4 w-4" />,
         label: 'Platform User Management',
       }}

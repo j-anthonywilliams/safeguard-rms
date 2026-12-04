@@ -56,8 +56,8 @@ function createAuth() {
       baseURL: process.env.BETTER_AUTH_URL,
 
     trustedOrigins: [
-      'http://localhost:3000',
-      'http://localhost:3001',
+      'https://login.safeguard-rms.com',
+      'https://platform.safeguard-rms.com',
     ],
 
     database: getPool(),
