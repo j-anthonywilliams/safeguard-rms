@@ -204,18 +204,10 @@ export default defineConfig({
     // HTML on the first request. `prerender` emits crawlable static HTML at build time.
     // NOTE: the Start plugin MUST come before the React plugin.
     tanstackStart({
-      prerender: {
-        enabled: true,
-        // Follow in-app links from the prerendered entry to statically render
-        // every reachable route.
-        crawlLinks: true,
-        // CRITICAL: do NOT fail the build when a crawled link 404s. Broken /
-        // example / dynamic / auth-gated links are common, and `crawlLinks`
-        // follows ALL of them — without this, ONE dead link aborts the whole
-        // build → no dist/ → "404 NoSuchKey index.html" white screen. Skip + warn.
-        failOnError: false,
-      },
-    }),
+  prerender: {
+    enabled: false,
+  },
+}),
     viteReact(),
   ],
   resolve: {
