@@ -1,4 +1,5 @@
-import { Outlet, createFileRoute } from '@tanstack/react-router'
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import { resolveHostname } from '@/lib/hostname.functions'
 import { SharedAppLayout } from '@/layouts/shared-app-layout'
 
 /**
@@ -31,6 +32,16 @@ import { SharedAppLayout } from '@/layouts/shared-app-layout'
  */
 
 export const Route = createFileRoute('/app')({
+  beforeLoad: async () => {
+    const result = await resolveHostname()
+    if (result.type === 'customer-unavailable') {
+      throw redirect({ to: '/customer-unavailable' })
+    }
+    if (result.type !== 'customer' && result.type !== 'development' &&
+        !(import.meta.env.DEV && result.type === 'corporate')) {
+      throw redirect({ href: 'https://safeguard-rms.com' })
+    }
+  },
   component: AppLayout,
 })
 

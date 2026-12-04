@@ -1,5 +1,7 @@
 
 import { getDb } from './db.server'
+import { getRequestHostname } from './hostname.server'
+import { resolveCustomerHostname } from './customer-hostname.server'
 
 export interface CustomerContext {
   id: string
@@ -28,5 +30,14 @@ export async function getCustomerContext(): Promise<CustomerContext> {
     )
   }
 
-  return result.rows[0]
+  const customer = result.rows[0]
+  const hostname = getRequestHostname()
+  if (hostname.endsWith('.safeguard-rms.com')) {
+    const registered = await resolveCustomerHostname(hostname)
+    if (!registered?.provisioned || registered.id !== customer.id ||
+        registered.customerCode !== customer.customerCode) {
+      throw new Error('Customer hostname does not match the configured database')
+    }
+  }
+  return customer
 }

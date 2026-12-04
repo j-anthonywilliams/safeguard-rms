@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as PlatformUsersRouteImport } from './routes/platform-users'
 import { Route as PlatformLoginRouteImport } from './routes/platform-login'
 import { Route as PlatformCustomersRouteImport } from './routes/platform-customers'
+import { Route as CustomerUnavailableRouteImport } from './routes/customer-unavailable'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app/index'
@@ -49,6 +50,11 @@ const PlatformLoginRoute = PlatformLoginRouteImport.update({
 const PlatformCustomersRoute = PlatformCustomersRouteImport.update({
   id: '/platform-customers',
   path: '/platform-customers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomerUnavailableRoute = CustomerUnavailableRouteImport.update({
+  id: '/customer-unavailable',
+  path: '/customer-unavailable',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -171,6 +177,7 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-users': typeof PlatformUsersRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-users': typeof PlatformUsersRoute
@@ -227,6 +235,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-users': typeof PlatformUsersRoute
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/app'
+    | '/customer-unavailable'
     | '/platform-customers'
     | '/platform-login'
     | '/platform-users'
@@ -284,6 +294,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/customer-unavailable'
     | '/platform-customers'
     | '/platform-login'
     | '/platform-users'
@@ -312,6 +323,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/app'
+    | '/customer-unavailable'
     | '/platform-customers'
     | '/platform-login'
     | '/platform-users'
@@ -341,6 +353,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  CustomerUnavailableRoute: typeof CustomerUnavailableRoute
   PlatformCustomersRoute: typeof PlatformCustomersRoute
   PlatformLoginRoute: typeof PlatformLoginRoute
   PlatformUsersRoute: typeof PlatformUsersRoute
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       path: '/platform-customers'
       fullPath: '/platform-customers'
       preLoaderRoute: typeof PlatformCustomersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/customer-unavailable': {
+      id: '/customer-unavailable'
+      path: '/customer-unavailable'
+      fullPath: '/customer-unavailable'
+      preLoaderRoute: typeof CustomerUnavailableRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -582,6 +602,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  CustomerUnavailableRoute: CustomerUnavailableRoute,
   PlatformCustomersRoute: PlatformCustomersRoute,
   PlatformLoginRoute: PlatformLoginRoute,
   PlatformUsersRoute: PlatformUsersRoute,

@@ -330,6 +330,7 @@ if (process.env.NODE_ENV === 'development') {
 export const auth = getAuth()
 
 export async function getSession() {
+  await getCustomerContext()
   return getAuth().api.getSession({
     headers: getRequestHeaders(),
   })

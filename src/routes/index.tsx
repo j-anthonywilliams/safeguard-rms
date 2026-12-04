@@ -21,6 +21,9 @@ export const Route = createFileRoute('/')({
       case 'customer':
         throw redirect({ to: '/app' })
 
+      case 'customer-unavailable':
+        throw redirect({ to: '/customer-unavailable' })
+
       case 'unknown':
         throw redirect({
           href: 'https://safeguard-rms.com',

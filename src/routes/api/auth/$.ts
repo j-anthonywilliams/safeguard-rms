@@ -1,11 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { getAuth } from '@/lib/auth'
+import { getCustomerContext } from '@/lib/customer-context.server'
+
+async function handleCustomerAuth(request: Request) {
+  try { await getCustomerContext() } catch {
+    return new Response('Customer authentication unavailable', { status: 403 })
+  }
+  return getAuth().handler(request)
+}
 
 export const Route = createFileRoute('/api/auth/$')({
   server: {
     handlers: {
-      GET: async ({ request }) => getAuth().handler(request),
-      POST: async ({ request }) => getAuth().handler(request),
+      GET: async ({ request }) => handleCustomerAuth(request),
+      POST: async ({ request }) => handleCustomerAuth(request),
     },
   },
 })

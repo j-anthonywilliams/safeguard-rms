@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
+import { customerSlug } from '@/lib/customer-hostname.server'
 import { getPlatformDb } from '@/lib/platform-db.server'
 import { requirePlatformSession } from '@/lib/platform-auth.server'
 import { getPlatformRole } from '@/lib/platform-authorization.server'
@@ -21,7 +22,7 @@ export const registerPlatformCustomer = createServerFn({ method: 'POST' })
     const customerCode = data.customerCode.trim().toUpperCase()
     const name = data.name.trim()
     const websiteSlug = data.websiteSlug.trim().toLowerCase()
-    if (!/^[A-Z0-9_-]{3,30}$/.test(customerCode) || !name || name.length > 150 || !/^[a-z0-9-]{3,63}$/.test(websiteSlug)) {
+    if (!/^[A-Z0-9_-]{3,30}$/.test(customerCode) || !name || name.length > 150 || websiteSlug.length < 3 || !customerSlug(`${websiteSlug}.safeguard-rms.com`)) {
       throw new Error('Enter a valid customer code, name, and website slug')
     }
     const result = await getPlatformDb().query<{ id: string }>(
