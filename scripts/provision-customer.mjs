@@ -1,3 +1,4 @@
+import { randomBytes, createCipheriv } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { Pool } from 'pg'
 
@@ -9,8 +10,18 @@ if (!/^\d{6}$/.test(code ?? '') || args.some((a,i) => i > 0 && a !== '--execute'
 }
 const platformUrl = process.env.PLATFORM_DATABASE_URL
 const adminUrl = process.env.PROVISIONING_DATABASE_URL
-const password = process.env.PROVISIONING_CUSTOMER_PASSWORD
+const password = process.env.PROVISIONING_CUSTOMER_PASSWORD || randomBytes(32).toString('hex')
+const key = process.env.CUSTOMER_DB_ENCRYPTION_KEY || ''
+function encrypt(password, id, role) {
+  if (!/^[a-f0-9]{64}$/i.test(key)) throw new Error('Encryption key required')
+  const iv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', Buffer.from(key,'hex'), iv)
+  cipher.setAAD(Buffer.from(`${id}:${role}`))
+  const ciphertext = Buffer.concat([cipher.update(password,'utf8'),cipher.final()])
+  return ['v1',iv.toString('hex'),cipher.getAuthTag().toString('hex'),ciphertext.toString('hex')].join(':')
+}
 if (!platformUrl || !adminUrl) throw new Error('Set PLATFORM_DATABASE_URL and PROVISIONING_DATABASE_URL')
+if (execute && !/^[a-f0-9]{64}$/i.test(key)) throw new Error('Encryption key required')
 if (execute && (!password || password.length < 32 || process.env.PROVISIONING_CONFIRM !== code)) {
   throw new Error('Set a unique password of at least 32 characters and PROVISIONING_CONFIRM to the customer code')
 }
@@ -37,7 +48,8 @@ try {
   console.log(`PLAN ${code}: ${dbName}, ${role}, ${customer.website_slug}.safeguard-rms.com`)
   if (execute) {
     await lock.query(await sql('database/platform/migrations/008_customer_database_registry.sql'))
-    await lock.query("INSERT INTO public.platform_customer_databases(customer_id,database_name,database_role,status) VALUES($1,$2,$3,'provisioning')", [customer.id,dbName,role])
+    await lock.query(await sql('database/platform/migrations/009_customer_credentials.sql'))
+    await lock.query("INSERT INTO public.platform_customer_databases(customer_id,database_name,database_role,status,encrypted_password) VALUES($1,$2,$3,'provisioning',$4)", [customer.id,dbName,role,encrypt(password,customer.id,role)])
     registered = true
     // Identifiers are derived exclusively from a validated six-digit code.
     // PostgreSQL quotes the password server-side; never print the statement.

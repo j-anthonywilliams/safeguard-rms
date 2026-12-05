@@ -22,13 +22,23 @@ export const registerPlatformCustomer = createServerFn({ method: 'POST' })
     const customerCode = data.customerCode.trim().toUpperCase()
     const name = data.name.trim()
     const websiteSlug = data.websiteSlug.trim().toLowerCase()
-    if (!/^[A-Z0-9_-]{3,30}$/.test(customerCode) || !name || name.length > 150 || websiteSlug.length < 3 || !customerSlug(`${websiteSlug}.safeguard-rms.com`)) {
+    if (!/^\d{6}$/.test(customerCode) || !name || name.length > 150 || websiteSlug.length < 3 || !customerSlug(`${websiteSlug}.safeguard-rms.com`)) {
       throw new Error('Enter a valid customer code, name, and website slug')
     }
-    const result = await getPlatformDb().query<{ id: string }>(
+    const db = await getPlatformDb().connect()
+    try {
+    await db.query('BEGIN')
+    await db.query('LOCK TABLE platform_customer_domains IN SHARE ROW EXCLUSIVE MODE')
+    const hostname = `${websiteSlug}.safeguard-rms.com`
+    const conflict = await db.query(`SELECT 1 FROM platform_customer_domains WHERE lower(rtrim(regexp_replace(domain, '^https?://', '', 'i'), '/')) = $1`, [hostname])
+    if (conflict.rowCount) throw new Error('Domain already registered')
+    const result = await db.query<{ id: string }>(
       `INSERT INTO platform_customers (id, customer_code, name, website_slug, status)
        VALUES ($1, $2, $3, $4, 'active') RETURNING id`,
       [crypto.randomUUID(), customerCode, name, websiteSlug],
     )
+    await db.query('INSERT INTO platform_customer_domains (id,customer_id,domain,is_primary,is_active) VALUES ($1,$2,$3,true,true)', [crypto.randomUUID(),result.rows[0].id,hostname])
+    await db.query('COMMIT')
     return { id: result.rows[0].id, status: 'active' as const }
+    } catch (error) { await db.query('ROLLBACK'); throw error } finally { db.release() }
   })
