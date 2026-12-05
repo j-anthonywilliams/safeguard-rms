@@ -116,7 +116,7 @@ export const getDashboardData = createServerFn({
   const customer = await getCustomerContext()
   const userId = authorizedUser.id
   const accessLevel = authorizedUser.role
-  const db = getDb()
+  const db = await getDb()
 
 
   const canViewAllIncidents = [
@@ -442,7 +442,7 @@ export const createAttendanceLog = createServerFn({
     const authorizedUser = await requireActiveUser()
     const customer = await getCustomerContext()
 
-    const db = getDb()
+    const db = await getDb()
     const now = new Date().toISOString()
 
     if (
@@ -531,7 +531,7 @@ export const reviewIncident = createServerFn({
     }
 
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
 
     const reviewedAt = new Date().toISOString()
     const reviewer =
@@ -780,7 +780,7 @@ export const getPanelEvidence = createServerFn({
     'backend',
   ])
   const customer = await getCustomerContext()
-  const db = getDb()
+  const db = await getDb()
 
   const result = await db.query<DashboardEvidence>(
     `
@@ -845,7 +845,7 @@ export const assignIncidentToCaseFile = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const user = await requireRole(['user', 'supervisor', 'admin', 'backend'])
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const connection = await db.connect()
     try {
       await connection.query('BEGIN')
@@ -926,7 +926,7 @@ export const getCaseNotes = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const user = await requireRole(['user', 'supervisor', 'admin', 'backend'])
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const file = await db.query<{ id: string; user_id: string; client_id: string | null; site_id: string | null }>(
       `SELECT id, user_id, client_id, site_id FROM case_files WHERE id = $1 AND customer_id = $2`,
       [data.caseFileId, customer.id],
@@ -949,7 +949,7 @@ export const addCaseNote = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const user = await requireRole(['user', 'supervisor', 'admin', 'backend'])
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const note = data.note.trim()
     if (!note || note.length > 10000) throw new Error('Note must be between 1 and 10000 characters')
     const file = await db.query<{ user_id: string; client_id: string | null; site_id: string | null }>(
@@ -990,7 +990,7 @@ export const createCaseFile = createServerFn({
     ])
 
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const now = new Date().toISOString()
     const clientId = data.clientId || null
     const siteId = data.siteId || null
@@ -1075,7 +1075,7 @@ export const createEquipment = createServerFn({
     ])
 
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const now = new Date().toISOString()
     const clientId = data.clientId || null
     const siteId = data.siteId || null
@@ -1163,7 +1163,7 @@ export const createEvidence = createServerFn({
     }
 
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const now = new Date().toISOString()
 
     const itemNumber = data.itemNumber.trim()
@@ -1278,7 +1278,7 @@ export const updateEvidenceIncident = createServerFn({
     ])
 
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
 
     const result = await db.query<DashboardEvidence>(
       `
@@ -1389,7 +1389,7 @@ export const getIncidentPeople = createServerFn({ method: 'GET' })
     const user = await requireActiveUser()
     if (user.role === 'support') throw new Error('Not authorized')
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const incident = await db.query('SELECT id FROM incidents WHERE id=$1 AND customer_id=$2', [data.incidentId, customer.id])
     if (!incident.rowCount) throw new Error('Incident not found')
     const result = await db.query(`SELECT id,name,COALESCE(date_of_birth::text,'') AS "dateOfBirth",COALESCE(phone,'') AS phone,
@@ -1440,7 +1440,7 @@ export const saveIncident = createServerFn({
     }
 
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const now = new Date().toISOString()
     const involvedPeople = validateIncidentPeople(data.involvedPeople)
 

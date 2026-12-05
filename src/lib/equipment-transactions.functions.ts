@@ -6,14 +6,14 @@ import { requireRole } from '@/lib/authorization.server'
 const roles = ['user','supervisor','admin','backend'] as const
 export const listEquipmentTransactions = createServerFn({method:'GET'}).handler(async()=>{
  await requireRole([...roles]);const customer=await getCustomerContext()
- const result=await getDb().query<{id:string;equipmentId:string;action:string;employeeId:string|null;actorId:string;conditionNote:string;createdAt:string}>(`SELECT id,equipment_id AS "equipmentId",action,employee_id AS "employeeId",actor_id AS "actorId",condition_note AS "conditionNote",created_at::text AS "createdAt" FROM equipment_transactions WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 100`,[customer.id]);return result.rows
+ const result=await (await getDb()).query<{id:string;equipmentId:string;action:string;employeeId:string|null;actorId:string;conditionNote:string;createdAt:string}>(`SELECT id,equipment_id AS "equipmentId",action,employee_id AS "employeeId",actor_id AS "actorId",condition_note AS "conditionNote",created_at::text AS "createdAt" FROM equipment_transactions WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 100`,[customer.id]);return result.rows
 })
 export const listEquipmentEmployees = createServerFn({method:'GET'}).handler(async()=>{
  await requireRole([...roles]);const customer=await getCustomerContext()
- const result=await getDb().query<{id:string;displayName:string;email:string}>(`SELECT DISTINCT u.id,u.display_name AS "displayName",u.email FROM users u JOIN user_customer_assignments a ON a.user_id=u.id AND a.customer_id=$1 JOIN app_roles r ON r.user_id=u.id WHERE u.is_archived=0 AND r.role NOT IN ('support','backend') ORDER BY "displayName",u.email`,[customer.id]);return result.rows
+ const result=await (await getDb()).query<{id:string;displayName:string;email:string}>(`SELECT DISTINCT u.id,u.display_name AS "displayName",u.email FROM users u JOIN user_customer_assignments a ON a.user_id=u.id AND a.customer_id=$1 JOIN app_roles r ON r.user_id=u.id WHERE u.is_archived=0 AND r.role NOT IN ('support','backend') ORDER BY "displayName",u.email`,[customer.id]);return result.rows
 })
 export const transactEquipment = createServerFn({method:'POST'}).inputValidator((data:{equipmentId:string;action:'issue'|'return';employeeId?:string;conditionNote?:string})=>data).handler(async({data})=>{
- const user=await requireRole([...roles]);const customer=await getCustomerContext();const db=getDb();const client=await db.connect()
+ const user=await requireRole([...roles]);const customer=await getCustomerContext();const db=await getDb();const client=await db.connect()
  try{await client.query('BEGIN');const item=await client.query<{id:string;status:string;assigned_to:string|null;user_id:string}>(`SELECT id,status,assigned_to,user_id FROM equipment WHERE id=$1 AND customer_id=$2 FOR UPDATE`,[data.equipmentId,customer.id]);const row=item.rows[0];if(!row)throw new Error('Equipment not found');if(!['admin','backend','supervisor'].includes(user.role)&&row.user_id!==user.id)throw new Error('Not authorized to manage this equipment')
  let employeeId:string|null=null
  if(data.action==='issue'){

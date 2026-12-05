@@ -38,7 +38,7 @@ export const reconcileCurrentUser = createServerFn({
     throw new Error('Authentication required')
   }
 
-  const db = getDb()
+  const db = await getDb()
   const client = await db.connect()
 
   try {

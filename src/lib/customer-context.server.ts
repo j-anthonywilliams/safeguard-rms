@@ -10,7 +10,7 @@ export interface CustomerContext {
 }
 
 export async function getCustomerContext(): Promise<CustomerContext> {
-  const db = getDb()
+  const db = await getDb()
 
   const result = await db.query<CustomerContext>(
     `

@@ -29,7 +29,7 @@ export async function processPendingEmails(): Promise<{
   }
 
   const resend = new Resend(apiKey)
-  const db = getDb()
+  const db = await getDb()
 
   let sent = 0
   let failed = 0

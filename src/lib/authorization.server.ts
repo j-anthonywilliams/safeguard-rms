@@ -18,7 +18,7 @@ export async function requireActiveUser(): Promise<AuthorizedUser> {
     throw new Error('Authentication required')
   }
 
-  const db = getDb()
+  const db = await getDb()
 
   const result = await db.query<{
     id: string

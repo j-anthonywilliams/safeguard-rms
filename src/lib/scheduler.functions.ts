@@ -50,7 +50,7 @@ async function requireSession() {
 async function getAccessLevel(
   userId: string,
 ): Promise<AccessLevel> {
-  const db = getDb()
+  const db = await getDb()
 
   const result = await db.query<{ role: AccessLevel }>(
     `
@@ -83,7 +83,7 @@ export const getSchedulerData = createServerFn({
   method: 'GET',
 }).handler(async () => {
   const session = await requireSession()
-  const db = getDb()
+  const db = await getDb()
 
   const accessLevel = await getAccessLevel(session.user.id)
 
@@ -170,7 +170,7 @@ export const saveScheduleEntry = createServerFn({
     await requireScheduleEditor(session.user.id)
 
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const now = new Date().toISOString()
 
     if (data.id) {
@@ -287,7 +287,7 @@ export const createPtoRequest = createServerFn({
     const session = await requireSession()
     const customer = await getCustomerContext()
 
-    const db = getDb()
+    const db = await getDb()
     const now = new Date().toISOString()
 
     const ptoType = data.ptoType.trim()
@@ -378,7 +378,7 @@ export const reviewPtoRequest = createServerFn({
 
     await requireScheduleEditor(session.user.id)
 
-    const db = getDb()
+    const db = await getDb()
     const now = new Date().toISOString()
 
     const result = await db.query<SchedulerPtoRequest>(

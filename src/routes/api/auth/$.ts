@@ -6,7 +6,7 @@ async function handleCustomerAuth(request: Request) {
   try { await getCustomerContext() } catch {
     return new Response('Customer authentication unavailable', { status: 403 })
   }
-  return getAuth().handler(request)
+  return (await getAuth()).handler(request)
 }
 
 export const Route = createFileRoute('/api/auth/$')({

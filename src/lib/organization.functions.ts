@@ -37,7 +37,7 @@ export const getOrganizationStructure = createServerFn({
   method: 'GET',
 }).handler(async () => {
   const user = await requireActiveUser()
-  const db = getDb()
+  const db = await getDb()
 
   // Platform roles have global organizational visibility.
   // Other roles require an explicit organizational assignment.
@@ -207,7 +207,7 @@ export const createOrganizationClient = createServerFn({
       )
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const customerResult = await db.query<{ id: string }>(
       `
@@ -282,7 +282,7 @@ export const updateOrganizationClient = createServerFn({
       throw new Error('Client ID and name are required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const result = await db.query<OrganizationClient>(
       `
@@ -328,7 +328,7 @@ export const archiveOrganizationClient = createServerFn({
       throw new Error('Backend authorization required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const result = await db.query<OrganizationClient>(
       `
@@ -377,7 +377,7 @@ export const restoreOrganizationClient = createServerFn({
       throw new Error('Backend authorization required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const result = await db.query<OrganizationClient>(
       `
@@ -451,7 +451,7 @@ export const createOrganizationSite = createServerFn({
       throw new Error('Invalid site code')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const result = await db.query<OrganizationSite>(
       `
@@ -546,7 +546,7 @@ export const updateOrganizationSite = createServerFn({
       throw new Error('Site ID and name are required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const result = await db.query<OrganizationSite>(
       `
@@ -606,7 +606,7 @@ export const archiveOrganizationSite = createServerFn({
   .handler(async ({ data }) => {
     await requireOrganizationBackend()
 
-    const db = getDb()
+    const db = await getDb()
 
     const result = await db.query<OrganizationSite>(
       `
@@ -650,7 +650,7 @@ export const restoreOrganizationSite = createServerFn({
   .handler(async ({ data }) => {
     await requireOrganizationBackend()
 
-    const db = getDb()
+    const db = await getDb()
 
     const result = await db.query<OrganizationSite>(
       `
@@ -709,7 +709,7 @@ export const assignOrganizationUser = createServerFn({
   .handler(async ({ data }) => {
     await requireOrganizationBackend()
 
-    const db = getDb()
+    const db = await getDb()
 
     const { userId, assignmentType, organizationId } = data
 
@@ -837,7 +837,7 @@ export const removeOrganizationUserAssignment = createServerFn({
   .handler(async ({ data }) => {
     await requireOrganizationBackend()
 
-    const db = getDb()
+    const db = await getDb()
 
     const tables: Record<OrganizationAssignmentType, string> = {
       customer: 'user_customer_assignments',
@@ -889,7 +889,7 @@ export const getOrganizationUserAssignments = createServerFn({
     throw new Error('Backend authorization required')
   }
 
-  const db = getDb()
+  const db = await getDb()
 
   const result = await db.query<OrganizationUserAssignment>(
     `

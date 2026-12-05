@@ -45,7 +45,7 @@ export const getUserDirectory = createServerFn({ method: 'GET' }).handler(
       throw new Error('Authentication required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const roleResult = await db.query<{
       role: UserRoleRecord['role']
@@ -134,7 +134,7 @@ export const getCurrentUserRole = createServerFn({ method: 'GET' }).handler(
       return { role: 'user' as const }
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const result = await db.query<{ role: UserRoleRecord['role'] }>(
       `
@@ -163,7 +163,7 @@ export const updateUserRole = createServerFn({ method: 'POST' })
       throw new Error('Authentication required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const currentRoleResult = await db.query<{
       role: AccessLevel
@@ -272,7 +272,7 @@ export const updateUserProfile = createServerFn({ method: 'POST' })
       throw new Error('Authentication required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const roleResult = await db.query<{
       role: UserRoleRecord['role']
@@ -331,7 +331,7 @@ export const archiveUserAccount = createServerFn({ method: 'POST' })
       throw new Error('You cannot archive your own account')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const roleResult = await db.query<{
       role: UserRoleRecord['role']
@@ -388,7 +388,7 @@ export const restoreUserAccount = createServerFn({ method: 'POST' })
       throw new Error('Authentication required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const roleResult = await db.query<{
       role: UserRoleRecord['role']
@@ -452,7 +452,7 @@ export const createUserInvitation = createServerFn({ method: 'POST' })
       throw new Error('Authentication required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const roleResult = await db.query<{ role: AccessLevel }>(
       `SELECT role FROM app_roles WHERE user_id = $1 LIMIT 1`,
@@ -542,7 +542,7 @@ export const removeUserInvitation = createServerFn({ method: 'POST' })
       throw new Error('Authentication required')
     }
 
-    const db = getDb()
+    const db = await getDb()
 
     const roleResult = await db.query<{ role: AccessLevel }>(
       `SELECT role FROM app_roles WHERE user_id = $1 LIMIT 1`,

@@ -8,26 +8,12 @@ import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { getCustomerAuthPolicy } from './customer-auth-policy.server'
 import { getCustomerContext } from './customer-context.server'
 
-let pool: Pool | undefined
-let authInstance: ReturnType<typeof createAuth> | undefined
+import { getDb } from './db.server'
+import { getRequestHostname } from './hostname.server'
 
-function getPool() {
-  if (!pool) {
-    const databaseUrl = process.env.DATABASE_URL
+const authInstances = new WeakMap<Pool, Map<string, ReturnType<typeof createAuth>>>()
 
-    if (!databaseUrl) {
-      throw new Error('DATABASE_URL is not configured')
-    }
-
-    pool = new Pool({
-      connectionString: databaseUrl,
-    })
-  }
-
-  return pool
-}
-
-function createAuth() {
+function createAuth(pool: Pool, hostname: string) {
   const googleClientId = process.env.GOOGLE_CLIENT_ID
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
 
@@ -53,14 +39,15 @@ function createAuth() {
     }
 
     return betterAuth({
-      baseURL: process.env.BETTER_AUTH_URL,
+      baseURL: `https://${hostname}`,
+      advanced: { cookiePrefix: `sg_${hostname.split(".")[0]}` },
 
     trustedOrigins: [
       'https://login.safeguard-rms.com',
       'https://platform.safeguard-rms.com',
     ],
 
-    database: getPool(),
+    database: pool,
 
     emailAndPassword: {
       enabled: true,
@@ -82,7 +69,7 @@ function createAuth() {
             }
 
             await getCustomerContext()
-            const result = await getPool().query<{
+            const result = await pool.query<{
               id: string
             }>(
               `SELECT u.id FROM users u
@@ -300,38 +287,25 @@ function createAuth() {
   })
 }
 
-export function getAuth() {
-  return (authInstance ??= createAuth())
+export async function getAuth() {
+  const pool = await getDb()
+  const hostname = getRequestHostname()
+  let instances = authInstances.get(pool)
+  if (!instances) {
+    instances = new Map()
+    authInstances.set(pool, instances)
+  }
+  let instance = instances.get(hostname)
+  if (!instance) {
+    instance = createAuth(pool, hostname)
+    instances.set(hostname, instance)
+  }
+  return instance
 }
-
-if (process.env.NODE_ENV === 'development') {
-  const configuredAuth = getAuth()
-
-  console.log(
-    'Customer OAuth providers:',
-    Object.keys(
-      configuredAuth.options.socialProviders ?? {},
-    ),
-  )
-
-  console.log(
-    'Customer OIDC enabled:',
-    process.env.CUSTOMER_OIDC_ENABLED,
-  )
-
-  console.log(
-    'Generic OAuth plugin installed:',
-    configuredAuth.options.plugins?.some(
-      plugin => plugin.id === 'generic-oauth',
-    ),
-  )
-}
-
-export const auth = getAuth()
 
 export async function getSession() {
   await getCustomerContext()
-  return getAuth().api.getSession({
+  return (await getAuth()).api.getSession({
     headers: getRequestHeaders(),
   })
 }

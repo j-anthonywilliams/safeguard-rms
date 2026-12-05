@@ -10,7 +10,7 @@ export type ApplicationDetails = { phone:string; address:string; city:string; st
 const phases = ['application_received','application_review','interview','conditional_offer','pre_employment','final_offer','onboarding','employee_activation'] as const
 
 export const listRecruitment = createServerFn({ method: 'GET' }).handler(async () => {
-  await requireRole([...hiringRoles]); const customer = await getCustomerContext(); const db = getDb()
+  await requireRole([...hiringRoles]); const customer = await getCustomerContext(); const db = await getDb()
   const [postings, applications] = await Promise.all([
     db.query<{id:string;slug:string;title:string;status:string;description:string;expiresAt:string|null;onboardingJobTitle:string}>(`SELECT id,slug,title,status,description,expires_at::text AS "expiresAt",onboarding_job_title AS "onboardingJobTitle" FROM personnel_job_postings WHERE customer_id=$1 ORDER BY created_at DESC`,[customer.id]),
     db.query<{id:string;postingId:string;candidateId:string;fullName:string;email:string;title:string;stage:string;disposition:string;followUpOn:string|null;applicationDetails:ApplicationDetails|null}>(`SELECT a.id,a.posting_id AS "postingId",a.candidate_id AS "candidateId",c.full_name AS "fullName",c.email,p.title,a.stage,a.disposition,a.follow_up_on::text AS "followUpOn",a.application_data AS "applicationDetails" FROM personnel_job_applications a JOIN personnel_candidates c ON c.id=a.candidate_id AND c.customer_id=a.customer_id JOIN personnel_job_postings p ON p.id=a.posting_id AND p.customer_id=a.customer_id WHERE a.customer_id=$1 ORDER BY a.updated_at DESC LIMIT 500`,[customer.id]),
@@ -25,36 +25,36 @@ export const createJobPosting = createServerFn({method:'POST'})
   const title=clean(data.title,160);if(!title)throw new Error('Job title required')
   const slug=`${title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,55)}-${uid().slice(0,8)}`
   const days=Number(data.expirationDays??30);if(!Number.isInteger(days)||days<1||days>365)throw new Error("Expiration must be 1 to 365 days")
-  const key=uid();await getDb().query(`INSERT INTO personnel_job_postings(id,customer_id,slug,title,description,qualifications,location,employment_type,compensation,onboarding_job_title,created_by,posting_duration_days) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,[key,customer.id,slug,title,clean(data.description,10000),clean(data.qualifications,5000),clean(data.location,200),clean(data.employmentType,80),clean(data.compensation,120),clean(data.onboardingJobTitle,160)||title,user.id,days]);return {id:key,slug}
+  const key=uid();await (await getDb()).query(`INSERT INTO personnel_job_postings(id,customer_id,slug,title,description,qualifications,location,employment_type,compensation,onboarding_job_title,created_by,posting_duration_days) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,[key,customer.id,slug,title,clean(data.description,10000),clean(data.qualifications,5000),clean(data.location,200),clean(data.employmentType,80),clean(data.compensation,120),clean(data.onboardingJobTitle,160)||title,user.id,days]);return {id:key,slug}
  })
 
 type PostingTemplateInput = {title:string;description:string;qualifications:string;location:string;employmentType:string;compensation:string;onboardingJobTitle:string;expirationDays?:number}
 export const listJobPostingTemplates = createServerFn({method:'GET'}).handler(async()=>{
  await requireRole([...hiringRoles]);const customer=await getCustomerContext()
- const result=await getDb().query<{id:string;title:string;description:string;qualifications:string;location:string;employmentType:string;compensation:string;onboardingJobTitle:string;expirationDays:number}>(`SELECT id,name AS title,description,qualifications,location,employment_type AS "employmentType",compensation,onboarding_job_title AS "onboardingJobTitle",posting_duration_days AS "expirationDays" FROM personnel_job_posting_templates WHERE customer_id=$1 AND archived_at IS NULL ORDER BY created_at DESC`,[customer.id]);return result.rows
+ const result=await (await getDb()).query<{id:string;title:string;description:string;qualifications:string;location:string;employmentType:string;compensation:string;onboardingJobTitle:string;expirationDays:number}>(`SELECT id,name AS title,description,qualifications,location,employment_type AS "employmentType",compensation,onboarding_job_title AS "onboardingJobTitle",posting_duration_days AS "expirationDays" FROM personnel_job_posting_templates WHERE customer_id=$1 AND archived_at IS NULL ORDER BY created_at DESC`,[customer.id]);return result.rows
 })
 export const saveJobPostingTemplate = createServerFn({method:'POST'}).inputValidator((data:PostingTemplateInput)=>data).handler(async({data})=>{
  const user=await requireRole([...hiringRoles]);const customer=await getCustomerContext()
  const title=clean(data.title,160);if(!title)throw new Error('Template title required')
  const days=Number(data.expirationDays??30);if(!Number.isInteger(days)||days<1||days>365)throw new Error('Invalid posting duration')
- const id=uid();await getDb().query(`INSERT INTO personnel_job_posting_templates(id,customer_id,name,description,qualifications,location,employment_type,compensation,onboarding_job_title,posting_duration_days,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,[id,customer.id,title,clean(data.description,10000),clean(data.qualifications,5000),clean(data.location,200),clean(data.employmentType,80),clean(data.compensation,120),clean(data.onboardingJobTitle,160)||title,days,user.id]);return {id}
+ const id=uid();await (await getDb()).query(`INSERT INTO personnel_job_posting_templates(id,customer_id,name,description,qualifications,location,employment_type,compensation,onboarding_job_title,posting_duration_days,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,[id,customer.id,title,clean(data.description,10000),clean(data.qualifications,5000),clean(data.location,200),clean(data.employmentType,80),clean(data.compensation,120),clean(data.onboardingJobTitle,160)||title,days,user.id]);return {id}
 })
 export const publishJobPostingTemplate = createServerFn({method:'POST'}).inputValidator((data:{templateId:string})=>data).handler(async({data})=>{
- const user=await requireRole([...hiringRoles]);const customer=await getCustomerContext();const db=getDb();const client=await db.connect()
+ const user=await requireRole([...hiringRoles]);const customer=await getCustomerContext();const db=await getDb();const client=await db.connect()
  try{await client.query('BEGIN');const found=await client.query<{name:string;description:string;qualifications:string;location:string;employment_type:string;compensation:string;onboarding_job_title:string;posting_duration_days:number}>(`SELECT name,description,qualifications,location,employment_type,compensation,onboarding_job_title,posting_duration_days FROM personnel_job_posting_templates WHERE id=$1 AND customer_id=$2 AND archived_at IS NULL FOR SHARE`,[data.templateId,customer.id]);const t=found.rows[0];if(!t)throw new Error('Template not found');if(!t.name.trim())throw new Error('Template title required');const id=uid();const slug=`${t.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,55)}-${uid().slice(0,8)}`;await client.query(`INSERT INTO personnel_job_postings(id,customer_id,slug,title,description,qualifications,location,employment_type,compensation,onboarding_job_title,created_by,posting_duration_days,status,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'published',now()+($12 * interval '1 day'))`,[id,customer.id,slug,t.name,t.description,t.qualifications,t.location,t.employment_type,t.compensation,t.onboarding_job_title,user.id,t.posting_duration_days]);await client.query('COMMIT');return {id,slug}}catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
 })
 export const setJobPostingStatus = createServerFn({method:'POST'})
  .inputValidator((data:{id:string;status:'draft'|'published'|'closed'|'archived'})=>data)
  .handler(async ({data})=>{
   await requireRole([...hiringRoles]);const customer=await getCustomerContext()
-  const r=await getDb().query(`UPDATE personnel_job_postings SET status=$1,expires_at=CASE WHEN $1='published' THEN now() + (posting_duration_days * interval '1 day') ELSE expires_at END WHERE id=$2 AND customer_id=$3 RETURNING id`,[data.status,data.id,customer.id]);if(!r.rowCount)throw new Error('Job not found');return {ok:true}
+  const r=await (await getDb()).query(`UPDATE personnel_job_postings SET status=$1,expires_at=CASE WHEN $1='published' THEN now() + (posting_duration_days * interval '1 day') ELSE expires_at END WHERE id=$2 AND customer_id=$3 RETURNING id`,[data.status,data.id,customer.id]);if(!r.rowCount)throw new Error('Job not found');return {ok:true}
  })
 
 export const getPublicJob = createServerFn({method:'GET'})
  .inputValidator((data:{slug:string})=>data)
  .handler(async ({data})=>{
   const customer=await getCustomerContext()
-  const result=await getDb().query<{id:string;title:string;description:string;qualifications:string;location:string;employmentType:string;compensation:string}>(`SELECT id,title,description,qualifications,location,employment_type AS "employmentType",compensation FROM personnel_job_postings WHERE customer_id=$1 AND slug=$2 AND status='published' AND (expires_at IS NULL OR expires_at>now()) LIMIT 1`,[customer.id,clean(data.slug,100)])
+  const result=await (await getDb()).query<{id:string;title:string;description:string;qualifications:string;location:string;employmentType:string;compensation:string}>(`SELECT id,title,description,qualifications,location,employment_type AS "employmentType",compensation FROM personnel_job_postings WHERE customer_id=$1 AND slug=$2 AND status='published' AND (expires_at IS NULL OR expires_at>now()) LIMIT 1`,[customer.id,clean(data.slug,100)])
   if(!result.rows[0])throw new Error('This position is not accepting applications')
   return result.rows[0]
  })
@@ -70,7 +70,7 @@ export const submitPublicApplication = createServerFn({method:'POST'})
   if(!details||!details.certificationAccepted||!details.phone?.trim()||!details.address?.trim()||!details.city?.trim()||!details.state?.trim()||!details.postalCode?.trim()||typeof details.workAuthorized!=='boolean'||typeof details.sponsorshipRequired!=='boolean')throw new Error('Complete required application fields and certification')
   const safeDetails:ApplicationDetails={phone:clean(details.phone,40),address:clean(details.address,200),city:clean(details.city,100),state:clean(details.state,80),postalCode:clean(details.postalCode,25),preferredShifts:(details.preferredShifts||[]).slice(0,8).map(v=>clean(v,40)),availableDays:(details.availableDays||[]).slice(0,7).map(v=>clean(v,20)),startDate:clean(details.startDate,10),workAuthorized:details.workAuthorized,sponsorshipRequired:details.sponsorshipRequired,employmentHistory:(details.employmentHistory||[]).slice(0,12).map(v=>({employer:clean(v.employer,160),title:clean(v.title,160),start:clean(v.start,20),end:clean(v.end,20),description:clean(v.description,1500)})),educationHistory:(details.educationHistory||[]).slice(0,12).map(v=>({institution:clean(v.institution,160),qualification:clean(v.qualification,160),field:clean(v.field,160),completion:clean(v.completion,20)})),licenses:(details.licenses||[]).slice(0,20).map(v=>({name:clean(v.name,160),issuer:clean(v.issuer,160),number:clean(v.number,100),expires:clean(v.expires,20)})),references:(details.references||[]).slice(0,8).map(v=>({name:clean(v.name,160),relationship:clean(v.relationship,100),contact:clean(v.contact,160)})),certificationAccepted:true}
   if(JSON.stringify(safeDetails).length>25000)throw new Error('Application exceeds size limit')
-  const customer=await getCustomerContext(),db=getDb(),client=await db.connect()
+  const customer=await getCustomerContext(),db=await getDb(),client=await db.connect()
   try {
    await client.query('BEGIN')
    const posting=await client.query<{id:string;created_by:string;onboarding_job_title:string}>(`SELECT id,created_by,onboarding_job_title FROM personnel_job_postings WHERE customer_id=$1 AND slug=$2 AND status='published' AND (expires_at IS NULL OR expires_at>now()) FOR UPDATE`,[customer.id,clean(data.slug,100)])
@@ -91,7 +91,7 @@ export const submitPublicApplication = createServerFn({method:'POST'})
 export const changeApplicationStage = createServerFn({method:'POST'})
  .inputValidator((data:{applicationId:string;action:'advance'|'defer'|'reject'|'reactivate';reason?:string;followUpOn?:string})=>data)
  .handler(async ({data})=>{
-  const actor=await requireRole([...hiringRoles]);const customer=await getCustomerContext(),db=getDb(),client=await db.connect()
+  const actor=await requireRole([...hiringRoles]);const customer=await getCustomerContext(),db=await getDb(),client=await db.connect()
   const reason=clean(data.reason||'',2000)
   if((data.action==='reject'||data.action==='defer')&&!reason)throw new Error('Reason is required')
   try{
@@ -128,12 +128,12 @@ export const changeApplicationStage = createServerFn({method:'POST'})
 // Interview scheduling is scoped to the current customer; deferred applicants remain selectable.
 export const listRecruitmentInterviews = createServerFn({method:'GET'}).handler(async()=>{
  await requireRole([...hiringRoles]);const customer=await getCustomerContext()
- const result=await getDb().query<{id:string;applicationId:string;scheduledAt:string;interviewer:string;notes:string;fullName:string;disposition:string}>(`SELECT i.id,i.application_id AS "applicationId",i.scheduled_at::text AS "scheduledAt",i.interviewer,i.notes,c.full_name AS "fullName",a.disposition FROM personnel_interviews i JOIN personnel_job_applications a ON a.id=i.application_id AND a.customer_id=i.customer_id JOIN personnel_candidates c ON c.id=a.candidate_id AND c.customer_id=a.customer_id WHERE i.customer_id=$1 ORDER BY i.scheduled_at DESC LIMIT 200`,[customer.id]);return result.rows
+ const result=await (await getDb()).query<{id:string;applicationId:string;scheduledAt:string;interviewer:string;notes:string;fullName:string;disposition:string}>(`SELECT i.id,i.application_id AS "applicationId",i.scheduled_at::text AS "scheduledAt",i.interviewer,i.notes,c.full_name AS "fullName",a.disposition FROM personnel_interviews i JOIN personnel_job_applications a ON a.id=i.application_id AND a.customer_id=i.customer_id JOIN personnel_candidates c ON c.id=a.candidate_id AND c.customer_id=a.customer_id WHERE i.customer_id=$1 ORDER BY i.scheduled_at DESC LIMIT 200`,[customer.id]);return result.rows
 })
 export const scheduleRecruitmentInterview = createServerFn({method:'POST'})
  .inputValidator((data:{applicationId:string;scheduledAt:string;interviewer:string;notes:string})=>data)
  .handler(async({data})=>{
- const actor=await requireRole([...hiringRoles]);const customer=await getCustomerContext();const db=getDb()
+ const actor=await requireRole([...hiringRoles]);const customer=await getCustomerContext();const db=await getDb()
  const date=new Date(data.scheduledAt);if(!Number.isFinite(date.getTime()))throw new Error('Valid interview date required')
  const candidate=await db.query(`SELECT id FROM personnel_job_applications WHERE id=$1 AND customer_id=$2 AND disposition IN ('active','deferred')`,[data.applicationId,customer.id]);if(!candidate.rowCount)throw new Error('Candidate not eligible for interview')
  const id=uid();await db.query(`INSERT INTO personnel_interviews(id,customer_id,application_id,scheduled_at,interviewer,notes,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)`,[id,customer.id,data.applicationId,date.toISOString(),clean(data.interviewer,160),clean(data.notes,2000),actor.id]);return {id}

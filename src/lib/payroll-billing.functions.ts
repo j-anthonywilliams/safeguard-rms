@@ -12,7 +12,7 @@ const fields = {
 const text = (v: unknown, max = 120) => String(v ?? '').trim().slice(0,max)
 const date = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
 const number = (v: number) => Number.isFinite(v) && v >= 0
-async function scope(){ const user=await requireRole([...ROLES]); const customer=await getCustomerContext();return {user,customer,db:getDb()} }
+async function scope(){ const user=await requireRole([...ROLES]); const customer=await getCustomerContext();return {user,customer,db:await getDb()} }
 
 export const getPayrollBillingWorkspace = createServerFn({method:'GET'}).handler(async()=>{
  const {customer,db}=await scope()

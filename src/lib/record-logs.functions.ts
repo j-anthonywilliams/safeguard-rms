@@ -13,7 +13,7 @@ export const listLogRecords = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const user = await requireRole(data.kind === 'property' ? [...propertyAllowed] : [...allowed])
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     if (data.kind === 'evidence') {
       const result = await db.query<LogRecord>(`SELECT id, user_id AS "userId", item_number AS "itemNumber", description, location, status, incident_id AS "incidentId", created_at AS "createdAt" FROM evidence WHERE customer_id = $1 AND (user_id = $2 OR $3 IN ('admin','backend')) ORDER BY created_at DESC LIMIT 500`, [customer.id, user.id, user.role])
       return result.rows
@@ -27,7 +27,7 @@ export const saveLogRecord = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const user = await requireRole(data.kind === 'property' ? [...propertyAllowed] : [...allowed])
     const customer = await getCustomerContext()
-    const db = getDb()
+    const db = await getDb()
     const itemNumber = data.itemNumber.trim()
     const description = data.description.trim()
     const location = data.location.trim()
@@ -59,7 +59,7 @@ export const listCustodyActivity = createServerFn({ method: 'GET' })
   .handler(async () => {
     const user = await requireRole([...allowed])
     const customer = await getCustomerContext()
-    const result = await getDb().query<CustodyLogEvent>(
+    const result = await (await getDb()).query<CustodyLogEvent>(
       `SELECT ce.id, ce.evidence_id AS "evidenceId", e.item_number AS "itemNumber",
               ce.action, ce.actor, ce.note, ce.event_at AS "eventAt"
        FROM custody_events ce

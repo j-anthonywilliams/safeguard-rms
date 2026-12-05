@@ -18,7 +18,7 @@ export const createProfileUpdate = createServerFn({
       throw new Error('Not authenticated')
     }
 
-    const db = getDb()
+    const db = await getDb()
     const now = new Date().toISOString()
 
     const result = await db.query<{
