@@ -285,7 +285,7 @@ export default function CorporateHome() {
           <div className="sg-nav-actions">
             <a href={LOGIN_URL} className="sg-login-button">
               <LockKeyhole size={16} />
-              Client Login
+              Login Portal
               <ArrowRight size={16} />
             </a>
 
