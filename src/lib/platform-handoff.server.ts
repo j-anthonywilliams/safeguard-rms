@@ -6,6 +6,7 @@ import {
 import { getPlatformDb } from './platform-db.server'
 import { requirePlatformSession } from './platform-auth.server'
 import { requireCustomerAccess } from './platform-authorization.server'
+import { resolveGlobalPlatformIdentity } from './platform-global-identity.server'
 import { resolveCustomerRoute } from './platform-routing.server'
 
 export interface PlatformHandoffResult {
@@ -27,6 +28,12 @@ export async function createPlatformHandoff(
   customerId: string,
 ): Promise<PlatformHandoffResult> {
   const session = await requirePlatformSession()
+
+  // A Support identity must never be issued an operational handoff.
+  const globalIdentity = await resolveGlobalPlatformIdentity(session.user.id)
+  if (globalIdentity?.role === 'support') {
+    throw new Error('Support operational handoff denied')
+  }
 
   const membership = await requireCustomerAccess(
     session.user.id,

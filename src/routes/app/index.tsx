@@ -1036,23 +1036,30 @@ function Empty({ icon, text, action }: { icon: ReactNode; text: string; action: 
 function ActionCard({ icon, title, description, action, onClick, children }: { icon: ReactNode; title: string; description: string; action: string; onClick: () => void; children: ReactNode }) { return <Card className="flex items-center justify-between gap-4 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"><div className="flex min-w-0 items-center gap-4"><div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</div><div className="min-w-0"><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 truncate text-xs text-muted-foreground">{description}</p></div></div><div className="hidden items-center gap-3 sm:flex">{children}<Button variant="outline" size="sm" onClick={onClick} disabled={action === 'Read only'}>{action}</Button></div><Button variant="outline" size="icon" className="sm:hidden" onClick={onClick} disabled={action === 'Read only'} aria-label={action}><ArrowUpRight className="size-4" /></Button></Card> }
 
 function LoginGate() {
-  const [busy, setBusy] = useState(false)
-
+  // Customer portals must never start a per-customer Google OAuth flow.
+  // Central login owns Google callbacks; customer session handoff is a
+  // separate, server-authorized step and is NOT implied by this redirect.
+  const [signInError, setSignInError] = useState<string | null>(null)
+  const [signingIn, setSigningIn] = useState(false)
   const openSignIn = async () => {
-    setBusy(true)
-
+    if (signingIn) return
+    setSigningIn(true)
+    setSignInError(null)
     try {
-      const { error } = await authClient.signIn.social({
-        provider: 'google',
-        callbackURL: '/app',
+      // Customer sessions are created only by the customer Better Auth OIDC
+      // client, after the central platform authenticates the user. Do not
+      // substitute a platform cookie for a customer session.
+      const response = await authClient.signIn.social({
+        provider: 'safeguard-platform',
+        callbackURL: `${window.location.origin}/app`,
+        errorCallbackURL: `${window.location.origin}/app`,
       })
-
-      if (error) {
-        throw new Error(error.message || 'Google sign-in failed')
-      }
+      if (response.error) throw new Error(response.error.message || 'SSO unavailable')
+      if (response.data?.url) window.location.assign(response.data.url)
     } catch (error) {
-      console.error('Google sign-in error:', error)
-      setBusy(false)
+      setSignInError(error instanceof Error ? error.message : 'SSO unavailable')
+    } finally {
+      setSigningIn(false)
     }
   }
 
@@ -1081,18 +1088,15 @@ function LoginGate() {
         <Button
           className="mt-7 w-full"
           size="lg"
-          onClick={openSignIn}
-          disabled={busy}
+          onClick={() => void openSignIn()}
+          disabled={signingIn}
         >
-          {busy ? 'Opening secure sign-in…' : 'Continue to secure sign-in'}
+          Continue to secure sign-in
           <ArrowUpRight className="size-4" />
         </Button>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-          <div className="h-px flex-1 bg-border" />
-          OR
-          <div className="h-px flex-1 bg-border" />
-        </div>
+
+        {signInError && <p role="alert" className="mt-3 text-sm text-destructive">{signInError}</p>}
 
         {/* <Button
           className="w-full"

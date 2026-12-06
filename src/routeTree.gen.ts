@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as PlatformUsersRouteImport } from './routes/platform-users'
+import { Route as PlatformSupportCustomerRouteImport } from './routes/platform-support-customer'
 import { Route as PlatformLoginRouteImport } from './routes/platform-login'
 import { Route as PlatformCustomersRouteImport } from './routes/platform-customers'
 import { Route as CustomerUnavailableRouteImport } from './routes/customer-unavailable'
@@ -40,6 +41,11 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 const PlatformUsersRoute = PlatformUsersRouteImport.update({
   id: '/platform-users',
   path: '/platform-users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformSupportCustomerRoute = PlatformSupportCustomerRouteImport.update({
+  id: '/platform-support-customer',
+  path: '/platform-support-customer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlatformLoginRoute = PlatformLoginRouteImport.update({
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
+  '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
   '/api/test': typeof ApiTestRoute
   '/app/administrative-reports': typeof AppAdministrativeReportsRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
+  '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
   '/api/test': typeof ApiTestRoute
   '/app/administrative-reports': typeof AppAdministrativeReportsRoute
@@ -238,6 +246,7 @@ export interface FileRoutesById {
   '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
+  '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
   '/api/test': typeof ApiTestRoute
   '/app/administrative-reports': typeof AppAdministrativeReportsRoute
@@ -269,6 +278,7 @@ export interface FileRouteTypes {
     | '/customer-unavailable'
     | '/platform-customers'
     | '/platform-login'
+    | '/platform-support-customer'
     | '/platform-users'
     | '/api/test'
     | '/app/administrative-reports'
@@ -297,6 +307,7 @@ export interface FileRouteTypes {
     | '/customer-unavailable'
     | '/platform-customers'
     | '/platform-login'
+    | '/platform-support-customer'
     | '/platform-users'
     | '/api/test'
     | '/app/administrative-reports'
@@ -326,6 +337,7 @@ export interface FileRouteTypes {
     | '/customer-unavailable'
     | '/platform-customers'
     | '/platform-login'
+    | '/platform-support-customer'
     | '/platform-users'
     | '/api/test'
     | '/app/administrative-reports'
@@ -356,6 +368,7 @@ export interface RootRouteChildren {
   CustomerUnavailableRoute: typeof CustomerUnavailableRoute
   PlatformCustomersRoute: typeof PlatformCustomersRoute
   PlatformLoginRoute: typeof PlatformLoginRoute
+  PlatformSupportCustomerRoute: typeof PlatformSupportCustomerRoute
   PlatformUsersRoute: typeof PlatformUsersRoute
   ApiTestRoute: typeof ApiTestRoute
   ApplySlugRoute: typeof ApplySlugRoute
@@ -370,6 +383,13 @@ declare module '@tanstack/react-router' {
       path: '/platform-users'
       fullPath: '/platform-users'
       preLoaderRoute: typeof PlatformUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platform-support-customer': {
+      id: '/platform-support-customer'
+      path: '/platform-support-customer'
+      fullPath: '/platform-support-customer'
+      preLoaderRoute: typeof PlatformSupportCustomerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/platform-login': {
@@ -605,6 +625,7 @@ const rootRouteChildren: RootRouteChildren = {
   CustomerUnavailableRoute: CustomerUnavailableRoute,
   PlatformCustomersRoute: PlatformCustomersRoute,
   PlatformLoginRoute: PlatformLoginRoute,
+  PlatformSupportCustomerRoute: PlatformSupportCustomerRoute,
   PlatformUsersRoute: PlatformUsersRoute,
   ApiTestRoute: ApiTestRoute,
   ApplySlugRoute: ApplySlugRoute,

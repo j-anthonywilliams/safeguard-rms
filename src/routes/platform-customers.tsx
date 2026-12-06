@@ -248,21 +248,16 @@ function PlatformCustomers() {
 
                 <div className="flex flex-wrap gap-2">
                 {customer.platformRole === 'backend' && <button type="button" disabled={editBusy} onClick={() => void beginEdit(customer.customerId)} className="rounded border px-4 py-2">Edit Customer</button>}
-                <button
-                  type="button"
-                  disabled={
-                    opening !== null ||
-                    (customer.customerRole === null && customer.platformRole !== 'backend')
-                  }
-                  onClick={() => openCustomer(customer.customerId)}
-                  className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
-                >
-                  {opening === customer.customerId
-                    ? 'Opening...'
-                    : customer.customerRole === null && customer.platformRole !== 'backend'
-                      ? 'Not assigned'
-                      : 'Open Customer'}
-                </button>
+                {customer.platformRole === 'support' ? (
+                  <a href={`/platform-support-customer?customerId=${encodeURIComponent(customer.customerId)}`}
+                    className="rounded border px-4 py-2">Support Overview</a>
+                ) : (
+                  <button type="button" disabled={opening !== null || (customer.customerRole === null && customer.platformRole !== 'backend')}
+                    onClick={() => openCustomer(customer.customerId)}
+                    className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">
+                    {opening === customer.customerId ? 'Opening...' : customer.customerRole === null && customer.platformRole !== 'backend' ? 'Not assigned' : 'Open Customer'}
+                  </button>
+                )}
                 </div>
               </div>
             ))}
