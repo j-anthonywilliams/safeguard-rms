@@ -10,33 +10,21 @@ import { getCustomerContext } from './customer-context.server'
 
 import { getDb } from './db.server'
 import { getRequestHostname } from './hostname.server'
+import { getCustomerOidcCredentials } from './platform-customer-oidc.server'
 
 const authInstances = new WeakMap<Pool, Map<string, ReturnType<typeof createAuth>>>()
 
-function createAuth(pool: Pool, hostname: string) {
+function createAuth(pool: Pool, hostname: string, oidc: Awaited<ReturnType<typeof getCustomerOidcCredentials>>) {
   const googleClientId = process.env.GOOGLE_CLIENT_ID
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
 
   const oidcEnabled =
     process.env.CUSTOMER_OIDC_ENABLED === 'true'
 
-  const oidcClientId =
-    process.env.SAFEGUARD_PLATFORM_OIDC_CLIENT_ID
-
-  const oidcClientSecret =
-    process.env.SAFEGUARD_PLATFORM_OIDC_CLIENT_SECRET
-
-  const oidcDiscoveryUrl =
-    process.env.SAFEGUARD_PLATFORM_OIDC_DISCOVERY_URL
-
-  if (
-    oidcEnabled &&
-    (!oidcClientId || !oidcClientSecret || !oidcDiscoveryUrl)
-  ) {
-    throw new Error(
-      'Customer OIDC configuration is incomplete',
-    )
-    }
+  const oidcClientId = oidc?.clientId
+  const oidcClientSecret = oidc?.clientSecret
+  const oidcDiscoveryUrl = oidc?.discoveryUrl
+  if (oidcEnabled && !oidc) throw new Error('Customer OIDC client is not registered')
 
     return betterAuth({
       baseURL: `https://${hostname}`,
@@ -248,7 +236,7 @@ function createAuth(pool: Pool, hostname: string) {
               })
             }
           }
-         
+
         }),
       },
 
@@ -295,9 +283,14 @@ export async function getAuth() {
     instances = new Map()
     authInstances.set(pool, instances)
   }
+  const oidcEnabled = process.env.CUSTOMER_OIDC_ENABLED === 'true'
+  // Resolve the customer through the verified hostname/database context.
+  // Never accept a customer ID from browser input for credential selection.
+  const customer = oidcEnabled ? await getCustomerContext() : null
+  const oidc = customer ? await getCustomerOidcCredentials(customer.id) : null
   let instance = instances.get(hostname)
   if (!instance) {
-    instance = createAuth(pool, hostname)
+    instance = createAuth(pool, hostname, oidc)
     instances.set(hostname, instance)
   }
   return instance
