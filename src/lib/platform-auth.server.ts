@@ -11,28 +11,34 @@ let platformAuthInstance:
   | ReturnType<typeof createPlatformAuth>
   | undefined
 
-async function isBackendPlatformUser(
-  userId: string | undefined,
-): Promise<boolean> {
-  if (!userId) {
-    return false
-  }
-
-  const db = getPlatformDb()
-
-  const result = await db.query<{ authorized: boolean }>(
-    `
-      SELECT EXISTS (
-        SELECT 1
-        FROM platform_user_roles
-        WHERE user_id = $1
-          AND platform_role = 'backend'
-      ) AS authorized
-    `,
+/**
+ * OIDC login eligibility is not operational customer authorization.
+ * Support must not obtain a customer OIDC identity through this endpoint.
+ * Customer authorization remains enforced by the customer application's
+ * account mapping and requireActiveUser checks.
+ */
+async function canUseCustomerOidc(userId: string): Promise<boolean> {
+  if (!userId) return false
+  const result = await getPlatformDb().query<{ allowed: boolean }>(
+    `SELECT (
+       NOT EXISTS (
+         SELECT 1 FROM platform_user_roles
+         WHERE user_id = $1 AND platform_role = 'support'
+       ) AND (
+         EXISTS (
+           SELECT 1 FROM platform_user_roles
+           WHERE user_id = $1 AND platform_role = 'backend'
+         ) OR EXISTS (
+           SELECT 1 FROM platform_customer_memberships m
+           JOIN platform_customers c ON c.id = m.customer_id
+           WHERE m.user_id = $1 AND m.status = 'active'
+             AND c.status = 'active'
+         )
+       )
+     ) AS allowed`,
     [userId],
   )
-
-  return result.rows[0]?.authorized === true
+  return result.rows[0]?.allowed === true
 }
 
 function createPlatformAuth() {
@@ -127,7 +133,7 @@ function createPlatformAuth() {
             return false
           }
 
-          return isBackendPlatformUser(user.id)
+          return canUseCustomerOidc(user.id)
         },
       }),
 

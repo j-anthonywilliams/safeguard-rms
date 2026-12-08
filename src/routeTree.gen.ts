@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as PlatformUsersRouteImport } from './routes/platform-users'
 import { Route as PlatformSupportCustomerRouteImport } from './routes/platform-support-customer'
+import { Route as PlatformOidcClientsRouteImport } from './routes/platform-oidc-clients'
 import { Route as PlatformLoginRouteImport } from './routes/platform-login'
 import { Route as PlatformCustomersRouteImport } from './routes/platform-customers'
 import { Route as CustomerUnavailableRouteImport } from './routes/customer-unavailable'
@@ -46,6 +47,11 @@ const PlatformUsersRoute = PlatformUsersRouteImport.update({
 const PlatformSupportCustomerRoute = PlatformSupportCustomerRouteImport.update({
   id: '/platform-support-customer',
   path: '/platform-support-customer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformOidcClientsRoute = PlatformOidcClientsRouteImport.update({
+  id: '/platform-oidc-clients',
+  path: '/platform-oidc-clients',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlatformLoginRoute = PlatformLoginRouteImport.update({
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
+  '/platform-oidc-clients': typeof PlatformOidcClientsRoute
   '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
   '/api/test': typeof ApiTestRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByTo {
   '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
+  '/platform-oidc-clients': typeof PlatformOidcClientsRoute
   '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
   '/api/test': typeof ApiTestRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
+  '/platform-oidc-clients': typeof PlatformOidcClientsRoute
   '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
   '/api/test': typeof ApiTestRoute
@@ -278,6 +287,7 @@ export interface FileRouteTypes {
     | '/customer-unavailable'
     | '/platform-customers'
     | '/platform-login'
+    | '/platform-oidc-clients'
     | '/platform-support-customer'
     | '/platform-users'
     | '/api/test'
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/customer-unavailable'
     | '/platform-customers'
     | '/platform-login'
+    | '/platform-oidc-clients'
     | '/platform-support-customer'
     | '/platform-users'
     | '/api/test'
@@ -337,6 +348,7 @@ export interface FileRouteTypes {
     | '/customer-unavailable'
     | '/platform-customers'
     | '/platform-login'
+    | '/platform-oidc-clients'
     | '/platform-support-customer'
     | '/platform-users'
     | '/api/test'
@@ -368,6 +380,7 @@ export interface RootRouteChildren {
   CustomerUnavailableRoute: typeof CustomerUnavailableRoute
   PlatformCustomersRoute: typeof PlatformCustomersRoute
   PlatformLoginRoute: typeof PlatformLoginRoute
+  PlatformOidcClientsRoute: typeof PlatformOidcClientsRoute
   PlatformSupportCustomerRoute: typeof PlatformSupportCustomerRoute
   PlatformUsersRoute: typeof PlatformUsersRoute
   ApiTestRoute: typeof ApiTestRoute
@@ -390,6 +403,13 @@ declare module '@tanstack/react-router' {
       path: '/platform-support-customer'
       fullPath: '/platform-support-customer'
       preLoaderRoute: typeof PlatformSupportCustomerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platform-oidc-clients': {
+      id: '/platform-oidc-clients'
+      path: '/platform-oidc-clients'
+      fullPath: '/platform-oidc-clients'
+      preLoaderRoute: typeof PlatformOidcClientsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/platform-login': {
@@ -625,6 +645,7 @@ const rootRouteChildren: RootRouteChildren = {
   CustomerUnavailableRoute: CustomerUnavailableRoute,
   PlatformCustomersRoute: PlatformCustomersRoute,
   PlatformLoginRoute: PlatformLoginRoute,
+  PlatformOidcClientsRoute: PlatformOidcClientsRoute,
   PlatformSupportCustomerRoute: PlatformSupportCustomerRoute,
   PlatformUsersRoute: PlatformUsersRoute,
   ApiTestRoute: ApiTestRoute,
