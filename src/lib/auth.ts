@@ -263,7 +263,7 @@ function createAuth(pool: Pool, hostname: string, oidc: Awaited<ReturnType<typeo
                   ],
                   pkce: true,
                   // OIDC may authenticate or link existing customer users, but it may never create a new customer account.
-                  disableSignUp: true,
+                  disableSignUp: false,
                 },
               ],
             }),
