@@ -14,6 +14,7 @@ import { Route as PlatformSupportCustomerRouteImport } from './routes/platform-s
 import { Route as PlatformOidcClientsRouteImport } from './routes/platform-oidc-clients'
 import { Route as PlatformLoginRouteImport } from './routes/platform-login'
 import { Route as PlatformCustomersRouteImport } from './routes/platform-customers'
+import { Route as PlatformConsentRouteImport } from './routes/platform-consent'
 import { Route as CustomerUnavailableRouteImport } from './routes/customer-unavailable'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
@@ -62,6 +63,11 @@ const PlatformLoginRoute = PlatformLoginRouteImport.update({
 const PlatformCustomersRoute = PlatformCustomersRouteImport.update({
   id: '/platform-customers',
   path: '/platform-customers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformConsentRoute = PlatformConsentRouteImport.update({
+  id: '/platform-consent',
+  path: '/platform-consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CustomerUnavailableRoute = CustomerUnavailableRouteImport.update({
@@ -190,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/customer-unavailable': typeof CustomerUnavailableRoute
+  '/platform-consent': typeof PlatformConsentRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-oidc-clients': typeof PlatformOidcClientsRoute
@@ -220,6 +227,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/customer-unavailable': typeof CustomerUnavailableRoute
+  '/platform-consent': typeof PlatformConsentRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-oidc-clients': typeof PlatformOidcClientsRoute
@@ -252,6 +260,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/customer-unavailable': typeof CustomerUnavailableRoute
+  '/platform-consent': typeof PlatformConsentRoute
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-oidc-clients': typeof PlatformOidcClientsRoute
@@ -285,6 +294,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/customer-unavailable'
+    | '/platform-consent'
     | '/platform-customers'
     | '/platform-login'
     | '/platform-oidc-clients'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/customer-unavailable'
+    | '/platform-consent'
     | '/platform-customers'
     | '/platform-login'
     | '/platform-oidc-clients'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/customer-unavailable'
+    | '/platform-consent'
     | '/platform-customers'
     | '/platform-login'
     | '/platform-oidc-clients'
@@ -378,6 +390,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   CustomerUnavailableRoute: typeof CustomerUnavailableRoute
+  PlatformConsentRoute: typeof PlatformConsentRoute
   PlatformCustomersRoute: typeof PlatformCustomersRoute
   PlatformLoginRoute: typeof PlatformLoginRoute
   PlatformOidcClientsRoute: typeof PlatformOidcClientsRoute
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       path: '/platform-customers'
       fullPath: '/platform-customers'
       preLoaderRoute: typeof PlatformCustomersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platform-consent': {
+      id: '/platform-consent'
+      path: '/platform-consent'
+      fullPath: '/platform-consent'
+      preLoaderRoute: typeof PlatformConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/customer-unavailable': {
@@ -643,6 +663,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   CustomerUnavailableRoute: CustomerUnavailableRoute,
+  PlatformConsentRoute: PlatformConsentRoute,
   PlatformCustomersRoute: PlatformCustomersRoute,
   PlatformLoginRoute: PlatformLoginRoute,
   PlatformOidcClientsRoute: PlatformOidcClientsRoute,
