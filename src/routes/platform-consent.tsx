@@ -32,7 +32,10 @@ function PlatformConsent() {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ accept }),
+          body: JSON.stringify({
+            accept,
+            oauth_query: window.location.search.substring(1),
+            }),
         },
       )
 
