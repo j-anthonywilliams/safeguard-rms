@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth'
 import { genericOAuth } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { Pool } from 'pg'
+import { createHash } from 'node:crypto'
 import { getRequestHeaders } from '@tanstack/start-server-core'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { getCustomerAuthPolicy } from './customer-auth-policy.server'
@@ -12,7 +13,29 @@ import { getDb } from './db.server'
 import { getRequestHostname } from './hostname.server'
 import { getCustomerOidcCredentials } from './platform-customer-oidc.server'
 
-const authInstances = new WeakMap<Pool, Map<string, ReturnType<typeof createAuth>>>()
+type CachedCustomerAuth = {
+  fingerprint: string
+  instance: ReturnType<typeof createAuth>
+}
+
+// A pool is already scoped to a verified customer database. Keep the
+// authentication configuration scoped to the hostname AND OIDC registration.
+const authInstances = new WeakMap<Pool, Map<string, CachedCustomerAuth>>()
+
+function oidcFingerprint(
+  oidc: Awaited<ReturnType<typeof getCustomerOidcCredentials>>,
+): string {
+  if (!oidc) return 'disabled'
+  // Never put the plaintext client secret in a cache key or log.
+  return createHash('sha256')
+    .update(JSON.stringify([
+      oidc.clientId,
+      oidc.clientSecret,
+      oidc.discoveryUrl,
+      oidc.redirectUri,
+    ]))
+    .digest('hex')
+}
 
 function createAuth(pool: Pool, hostname: string, oidc: Awaited<ReturnType<typeof getCustomerOidcCredentials>>) {
   const googleClientId = process.env.GOOGLE_CLIENT_ID
@@ -288,11 +311,14 @@ export async function getAuth() {
   // Never accept a customer ID from browser input for credential selection.
   const customer = oidcEnabled ? await getCustomerContext() : null
   const oidc = customer ? await getCustomerOidcCredentials(customer.id) : null
-  let instance = instances.get(hostname)
-  if (!instance) {
-    instance = createAuth(pool, hostname, oidc)
-    instances.set(hostname, instance)
-  }
+  const fingerprint = `${oidcEnabled}:${oidcFingerprint(oidc)}`
+  const cached = instances.get(hostname)
+  if (cached?.fingerprint === fingerprint) return cached.instance
+
+  // Rebuild when an OIDC registration is activated, disabled, or rotated.
+  // Never reuse a cached provider configuration from another customer.
+  const instance = createAuth(pool, hostname, oidc)
+  instances.set(hostname, { fingerprint, instance })
   return instance
 }
 
