@@ -1097,6 +1097,7 @@ function LoginGate() {
 
 
         {signInError && <p role="alert" className="mt-3 text-sm text-destructive">{signInError}</p>}
+        <a className="mt-4 block text-center text-sm underline" href="/customer-account-link">Link an existing customer account</a>
 
         {/* <Button
           className="w-full"
