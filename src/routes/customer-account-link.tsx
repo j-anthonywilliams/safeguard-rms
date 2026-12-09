@@ -12,6 +12,7 @@ function CustomerAccountLink() {
   const { data: session, isPending } = authClient.useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -26,6 +27,55 @@ function CustomerAccountLink() {
       window.location.replace('/customer-account-link')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Sign-in failed')
+      setBusy(false)
+    }
+  }
+
+  async function signInWithGoogle() {
+    if (busy) return
+    setBusy(true)
+    setMessage(null)
+    try {
+      // Sign in to the EXISTING customer identity before explicit OIDC linking.
+      // The customer Google callback must be authorized in Google Cloud.
+      const result = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: `${window.location.origin}/customer-account-link`,
+        errorCallbackURL: `${window.location.origin}/customer-account-link`,
+      })
+      if (result.error) throw new Error(result.error.message || 'Google sign-in failed')
+      if (result.data?.url) window.location.assign(result.data.url)
+      else throw new Error('Google did not return a sign-in destination')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Google sign-in failed')
+      setBusy(false)
+    }
+  }
+
+  async function addPassword() {
+    if (busy || !session?.user) return
+    if (newPassword.length < 12) {
+      setMessage('Use a password of at least 12 characters')
+      return
+    }
+    setBusy(true)
+    setMessage(null)
+    try {
+      // Better Auth's authenticated set-password endpoint adds a credential
+      // to the CURRENT user; it does not create a second identity.
+      const response = await fetch('/api/auth/set-password', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newPassword }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(result?.message || 'Unable to set password')
+      setNewPassword('')
+      setMessage('Password added to your existing customer account.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to set password')
+    } finally {
       setBusy(false)
     }
   }
@@ -62,6 +112,11 @@ function CustomerAccountLink() {
           {new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '').has('linked') && (
             <p>Returned from platform authorization. Verify the linked provider in your account settings.</p>
           )}
+          <div className="space-y-2">
+            <label className="block text-sm" htmlFor="link-new-password">Add a password to this account (optional)</label>
+            <Input id="link-new-password" type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+            <Button variant="outline" disabled={busy || newPassword.length < 12} onClick={() => void addPassword()}>Set password for existing account</Button>
+          </div>
           <Button disabled={busy} onClick={() => void linkPlatform()}>
             {busy ? 'Connecting...' : 'Link SafeGuard-RMS platform identity'}
           </Button>
@@ -76,7 +131,9 @@ function CustomerAccountLink() {
           <Button disabled={busy || !email || !password} onClick={() => void signInExisting()}>
             {busy ? 'Signing in...' : 'Sign in to existing account'}
           </Button>
-          <p className="text-xs text-muted-foreground">If your customer account only supports Google, an authenticated legacy Google session or an administrator-assisted verified linking workflow is required. Do not create a new account.</p>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />OR<span className="h-px flex-1 bg-border" /></div>
+          <Button variant="outline" disabled={busy} onClick={() => void signInWithGoogle()}>Continue with Google (existing account)</Button>
+          <p className="text-xs text-muted-foreground">Both methods use your existing customer identity. Google sign-in requires an authorized customer Google callback; it does not automatically link a different account.</p>
         </section>
       )}
       {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
