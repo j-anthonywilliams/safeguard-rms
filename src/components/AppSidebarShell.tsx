@@ -29,6 +29,10 @@ import {
 } from '@/components/ui/tooltip'
 import {
   Archive,
+  ChevronDown,
+  Shield,
+  Settings,
+  Contact,
   ArrowLeft,
   Building2,
   CalendarDays,
@@ -48,6 +52,7 @@ import { canManageUsers, PAYROLL_ROLES, RECRUITMENT_ROLES, CUSTOMER_USER_MANAGEM
 import { getDevRole } from '@/lib/dev-accounts'
 
 const SIDEBAR_KEY = 'sidebar_collapsed'
+const GROUP_KEY = 'sidebar_expanded_groups'
 
 interface NavItemDef {
   href: string
@@ -141,6 +146,20 @@ const NAV_ITEMS: NavItemDef[] = [
   },
 ]
 
+const NAV_GROUPS = [
+  { label: 'Operations', icon: Shield, paths: ['/app', '/app/incidents', '/app/cases'] },
+  { label: 'Resources', icon: Package, paths: ['/app/equipment', '/app/evidence', '/app/property'] },
+  { label: 'Workforce', icon: Users, paths: ['/app/scheduler', '/app/training'] },
+  { label: 'Personnel', icon: Contact, paths: ['/app/recruitment', '/app/onboarding'] },
+  { label: 'Administration', icon: Settings, paths: ['/app/payroll-billing', '/app/administrative-reports', '/app/users', '/app/organization'] },
+]
+
+function isActivePath(pathname: string, href: string) {
+  return href === '/app'
+    ? pathname === '/app' || pathname === '/app/'
+    : pathname === href || pathname.startsWith(href + '/')
+}
+
 function NavItem({
   item,
   collapsed,
@@ -161,7 +180,7 @@ function NavItem({
         'flex items-center gap-2.5 rounded-md text-sm transition-colors cursor-pointer',
         collapsed
           ? 'justify-center w-8 h-8 mx-auto'
-          : 'px-3 py-2 w-full',
+          : 'px-2 py-1.5 w-full',
         active
           ? 'bg-accent text-foreground font-medium'
           : 'text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -234,6 +253,27 @@ export function AppSidebarShell() {
     })
   }, [])
 
+  const pathname = useRouterState({ select: state => state.location.pathname })
+  const [expanded, setExpanded] = useState<string[]>([])
+  useEffect(() => {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(GROUP_KEY) || '[]')
+      if (Array.isArray(stored)) setExpanded(stored.filter((v): v is string => typeof v === 'string' && NAV_GROUPS.some(g => g.label === v)))
+    } catch { /* Invalid or unavailable storage is harmless. */ }
+  }, [])
+  useEffect(() => {
+    const group = NAV_GROUPS.find(g => g.paths.some(path => isActivePath(pathname, path)))
+    if (group) setExpanded(old => old.includes(group.label) ? old : [...old, group.label])
+  }, [pathname])
+  const toggleGroup = (label: string) => {
+    const next = expanded.includes(label) ? expanded.filter(v => v !== label) : [...expanded, label]
+    setExpanded(next)
+    try { localStorage.setItem(GROUP_KEY, JSON.stringify(next)) } catch { /* Storage is optional. */ }
+  }
+  const visibleItems = NAV_ITEMS.filter(item =>
+    (!item.allowedRoles || item.allowedRoles.includes(accessLevel)) &&
+    (!item.requiresManagement || canManageUsers(accessLevel)))
+
   return (
     <TooltipProvider delayDuration={0}>
       <div
@@ -290,30 +330,32 @@ export function AppSidebarShell() {
         )}
 
         {/* Nav */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-0.5">
-          {!collapsed && (
-            <p className="px-3 pt-1 pb-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-              Main
-            </p>
-          )}
-
-          {NAV_ITEMS
-            .filter(
-              item =>
-                (!item.allowedRoles || item.allowedRoles.includes(accessLevel)) &&
-                (!item.requiresManagement || canManageUsers(accessLevel))
+        <nav aria-label="Customer navigation" className="flex-1 min-h-0 overflow-y-auto px-2 py-1 space-y-0.5">
+          {visibleItems.filter(item => item.href === '/app/communications').map(item => (
+            <NavItem key={item.href} item={item} collapsed={collapsed} />
+          ))}
+          {NAV_GROUPS.map(group => {
+            const items = group.paths.flatMap(path => visibleItems.filter(item => item.href === path))
+            if (!items.length) return null
+            const open = expanded.includes(group.label)
+            if (collapsed) return <React.Fragment key={group.label}>{items.map(item => <NavItem key={item.href} item={item} collapsed />)}</React.Fragment>
+            const Icon = group.icon
+            return (
+              <div key={group.label}>
+                <button type="button" aria-expanded={open} aria-controls={`sidebar-group-${group.label}`} onClick={() => toggleGroup(group.label)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">{group.label}</span>
+                  <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform', !open && '-rotate-90')} />
+                </button>
+                <div id={`sidebar-group-${group.label}`} hidden={!open} className="pl-3">
+                  {items.map(item => <NavItem key={item.href} item={item} collapsed={false} />)}
+                </div>
+              </div>
             )
-            .map(item => (
-              <React.Fragment key={`${item.href}-${item.label}`}>
-                <NavItem
-                  item={item}
-                  collapsed={collapsed}
-                />
-              </React.Fragment>
-            ))}
-        </div>
+          })}
+        </nav>
  {platformNavigationRole && (
-  <div className="shrink-0 border-t border-border px-2 py-3 space-y-1">
+  <div className="shrink-0 border-t border-border px-2 py-1 space-y-1">
     <NavItem
       item={{
         href: `${import.meta.env.VITE_PLATFORM_URL ||
