@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { checkModuleAccess } from '@/lib/module-access.functions'
 import { ClientBoundary } from '@/components/ClientBoundary'
 import {
   Button,
@@ -77,6 +78,8 @@ interface PendingInvitation {
 }
 
 export const Route = createFileRoute('/app/users')({
+  beforeLoad: async () => { if (!(await checkModuleAccess({ data: { module: 'users' } }))) throw redirect({ to: '/app' }) },
+  
   head: () => ({
     meta: [
       {

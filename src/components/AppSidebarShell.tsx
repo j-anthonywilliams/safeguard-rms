@@ -44,7 +44,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AccessLevel } from '@/lib/access-control'
-import { canManageUsers } from '@/lib/access-control'
+import { canManageUsers, PAYROLL_ROLES, RECRUITMENT_ROLES, CUSTOMER_USER_MANAGEMENT_ROLES } from '@/lib/access-control'
 import { getDevRole } from '@/lib/dev-accounts'
 
 const SIDEBAR_KEY = 'sidebar_collapsed'
@@ -55,6 +55,7 @@ interface NavItemDef {
   label: string
   active?: boolean
   requiresManagement?: boolean
+  allowedRoles?: readonly AccessLevel[]
 }
 
 const NAV_ITEMS: NavItemDef[] = [
@@ -98,6 +99,7 @@ const NAV_ITEMS: NavItemDef[] = [
     href: '/app/payroll-billing',
     icon: <Wallet className="h-4 w-4" />,
     label: 'Payroll & Billing',
+    allowedRoles: PAYROLL_ROLES,
   },
   {
     href: '/app/scheduler',
@@ -108,6 +110,12 @@ const NAV_ITEMS: NavItemDef[] = [
     href: '/app/training',
     icon: <GraduationCap className="h-4 w-4" />,
     label: 'Training Directory',
+  },
+  {
+    href: '/app/recruitment',
+    icon: <Users className="h-4 w-4" />,
+    label: 'Recruitment Manager',
+    allowedRoles: RECRUITMENT_ROLES,
   },
   {
     href: '/app/onboarding',
@@ -122,8 +130,8 @@ const NAV_ITEMS: NavItemDef[] = [
   {
     href: '/app/users',
     icon: <Users className="h-4 w-4" />,
-    label: 'User management',
-    requiresManagement: true,
+    label: 'Customer User Management',
+    allowedRoles: CUSTOMER_USER_MANAGEMENT_ROLES,
   },
   {
     href: '/app/organization',
@@ -282,7 +290,7 @@ export function AppSidebarShell() {
         )}
 
         {/* Nav */}
-        <div className="flex-1 min-h-0 overflow-hidden px-2 py-2 space-y-0.5">
+        <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-0.5">
           {!collapsed && (
             <p className="px-3 pt-1 pb-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
               Main
@@ -292,8 +300,8 @@ export function AppSidebarShell() {
           {NAV_ITEMS
             .filter(
               item =>
-                !item.requiresManagement ||
-                canManageUsers(accessLevel)
+                (!item.allowedRoles || item.allowedRoles.includes(accessLevel)) &&
+                (!item.requiresManagement || canManageUsers(accessLevel))
             )
             .map(item => (
               <React.Fragment key={`${item.href}-${item.label}`}>

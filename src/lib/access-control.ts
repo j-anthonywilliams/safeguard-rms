@@ -63,3 +63,7 @@ export const canGrantRole = (
   targetRole: AccessLevel
 ) =>
   GRANTABLE_ROLES[currentRole].includes(targetRole)
+
+export const PAYROLL_ROLES: readonly AccessLevel[] = ['admin', 'backend']
+export const RECRUITMENT_ROLES: readonly AccessLevel[] = ['office_staff', 'admin', 'backend']
+export const CUSTOMER_USER_MANAGEMENT_ROLES: readonly AccessLevel[] = ['admin', 'backend']

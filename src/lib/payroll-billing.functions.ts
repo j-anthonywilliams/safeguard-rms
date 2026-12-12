@@ -4,7 +4,7 @@ import { getDb } from '@/lib/db.server'
 import { getCustomerContext } from '@/lib/customer-context.server'
 import { requireRole } from '@/lib/authorization.server'
 
-const ROLES = ['admin','backend'] as const
+import { PAYROLL_ROLES } from '@/lib/access-control'
 const fields = {
  payroll: ['employeeId','employee','contract','workDate','classification','scheduledHours','actualHours','variance','payRate','status'],
  billing: ['contract','workDate','classification','billableHours','billingRate','amount','status'],
@@ -12,7 +12,7 @@ const fields = {
 const text = (v: unknown, max = 120) => String(v ?? '').trim().slice(0,max)
 const date = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
 const number = (v: number) => Number.isFinite(v) && v >= 0
-async function scope(){ const user=await requireRole([...ROLES]); const customer=await getCustomerContext();return {user,customer,db:await getDb()} }
+async function scope(){ const user=await requireRole([...PAYROLL_ROLES]); const customer=await getCustomerContext();return {user,customer,db:await getDb()} }
 
 export const getPayrollBillingWorkspace = createServerFn({method:'GET'}).handler(async()=>{
  const {customer,db}=await scope()

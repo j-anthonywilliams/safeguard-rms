@@ -24,7 +24,7 @@ export const Route = createFileRoute('/platform-customers')({
 function PlatformCustomers() {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [globalRole, setGlobalRole] = useState<string|null>(null)
-  useEffect(() => { void getPlatformNavigationRole().then(r=>setGlobalRole(r.role)) }, [])
+  useEffect(() => { void getPlatformNavigationRole().then(r=>setGlobalRole(r.role)).catch(()=>setGlobalRole(null)) }, [])
   const [mayRegister, setMayRegister] = useState(false)
   const [showRegistration, setShowRegistration] = useState(false)
   const [customerCode, setCustomerCode] = useState('')
@@ -139,14 +139,16 @@ function PlatformCustomers() {
   }
 
   return (
-    <main className="min-h-screen bg-background p-8 text-foreground">
+    <main className="min-h-screen bg-background text-foreground flex">
+      {globalRole && <aside className="w-56 shrink-0 border-r p-4 space-y-3" aria-label="Platform navigation"><a href="/platform-customers" aria-current="page" className="block font-medium">Platform Customers</a><a href="/platform-users" className="block text-sm">Platform User Management</a></aside>}
+      <div className="flex-1 min-w-0 p-8">
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <h1 className="text-3xl font-semibold">
             SafeGuard-RMS Platform
           </h1>
           <p className="mt-2 text-muted-foreground">Customer Directory</p>
-          {globalRole && <a href="/platform-users" className="mt-3 inline-block text-sm underline">Platform User Management</a>}
+
         </div>
         {authenticated && (
           <section className="space-y-2 rounded-lg border p-4">
@@ -265,6 +267,6 @@ function PlatformCustomers() {
           </div>
         )}
       </div>
-    </main>
+    </div></main>
   )
 }

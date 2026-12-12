@@ -1,9 +1,12 @@
 import { useEffect,useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { checkModuleAccess } from '@/lib/module-access.functions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { getPayrollBillingWorkspace,saveBillingContract,saveContractRate,saveEmployeePayRate,recordWorkedHours,approveWorkedHours,saveExportProfile,previewExport } from '@/lib/payroll-billing.functions'
-export const Route=createFileRoute('/app/payroll-billing')({component:PayrollBillingPage})
+export const Route=createFileRoute('/app/payroll-billing')({
+  beforeLoad: async () => { if (!(await checkModuleAccess({ data: { module: 'payroll' } }))) throw redirect({ to: '/app' }) },
+  component:PayrollBillingPage})
 type Workspace=Awaited<ReturnType<typeof getPayrollBillingWorkspace>>
 type Kind='payroll'|'billing'
 const available:Record<Kind,{key:string;header:string}[]>={payroll:[{key:'employeeId',header:'Employee ID'},{key:'employee',header:'Employee'},{key:'contract',header:'Contract'},{key:'workDate',header:'Date'},{key:'classification',header:'Classification'},{key:'actualHours',header:'Hours'},{key:'payRate',header:'Pay Rate'},{key:'status',header:'Status'}],billing:[{key:'contract',header:'Contract'},{key:'workDate',header:'Service Date'},{key:'classification',header:'Classification'},{key:'billableHours',header:'Billable Hours'},{key:'billingRate',header:'Billing Rate'},{key:'amount',header:'Amount'}]}

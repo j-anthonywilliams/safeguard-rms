@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { checkModuleAccess } from '@/lib/module-access.functions'
 import { createJobPosting, saveJobPostingTemplate, listJobPostingTemplates, publishJobPostingTemplate, setJobPostingStatus, listRecruitment, changeApplicationStage, listRecruitmentInterviews, scheduleRecruitmentInterview } from '@/lib/recruitment.functions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
-export const Route = createFileRoute('/app/recruitment')({component:RecruitmentWorkspace})
+export const Route = createFileRoute('/app/recruitment')({
+  beforeLoad: async () => { if (!(await checkModuleAccess({ data: { module: 'recruitment' } }))) throw redirect({ to: '/app' }) },
+  component:RecruitmentWorkspace})
 type Workspace = Awaited<ReturnType<typeof listRecruitment>>
 export function RecruitmentWorkspace(){
  const [interviews,setInterviews]=useState<Awaited<ReturnType<typeof listRecruitmentInterviews>>>([]),[interviewCandidate,setInterviewCandidate]=useState(''),[interviewDate,setInterviewDate]=useState(''),[interviewer,setInterviewer]=useState(''),[interviewNotes,setInterviewNotes]=useState(''),[expirationDays,setExpirationDays]=useState(30);const [expanded,setExpanded]=useState<string|null>(null); const [data,setData]=useState<Workspace|null>(null),[error,setError]=useState(''),[title,setTitle]=useState(''),[description,setDescription]=useState(''),[qualifications,setQualifications]=useState(''),[location,setLocation]=useState(''),[employmentType,setEmploymentType]=useState(''),[compensation,setCompensation]=useState(''),[onboardingJobTitle,setOnboardingJobTitle]=useState(''),[reason,setReason]=useState<Record<string,string>>({}),[followUp,setFollowUp]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false)
