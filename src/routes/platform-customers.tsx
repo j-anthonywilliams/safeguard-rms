@@ -1,3 +1,4 @@
+import { getPlatformNavigationRole } from '@/lib/platform-navigation.functions'
 import { getCustomerEdit, saveCustomerEdit } from '@/lib/platform-customer-edit.functions'
 import { canRegisterCustomers, registerPlatformCustomer } from '@/lib/platform-customer-registration.functions'
 
@@ -22,6 +23,8 @@ export const Route = createFileRoute('/platform-customers')({
 
 function PlatformCustomers() {
   const [customers, setCustomers] = useState<Customer[]>([])
+  const [globalRole, setGlobalRole] = useState<string|null>(null)
+  useEffect(() => { void getPlatformNavigationRole().then(r=>setGlobalRole(r.role)) }, [])
   const [mayRegister, setMayRegister] = useState(false)
   const [showRegistration, setShowRegistration] = useState(false)
   const [customerCode, setCustomerCode] = useState('')
@@ -143,7 +146,7 @@ function PlatformCustomers() {
             SafeGuard-RMS Platform
           </h1>
           <p className="mt-2 text-muted-foreground">Customer Directory</p>
-          {mayRegister && <a href="/platform-users" className="mt-3 inline-block text-sm underline">Platform User Management</a>}
+          {globalRole && <a href="/platform-users" className="mt-3 inline-block text-sm underline">Platform User Management</a>}
         </div>
         {authenticated && (
           <section className="space-y-2 rounded-lg border p-4">

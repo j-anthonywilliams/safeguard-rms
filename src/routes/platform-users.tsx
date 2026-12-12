@@ -1,38 +1,12 @@
-import { useEffect, useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
-import { getPlatformNavigationRole } from '@/lib/platform-navigation.functions'
-import { listPlatformUsers, setPlatformUserRole, type PlatformDirectoryUser } from '@/lib/platform-users.functions'
-
-export const Route = createFileRoute('/platform-users')({ component: PlatformUsers })
-function PlatformUsers() {
-  const [role, setRole] = useState<'support' | 'backend' | null>(null)
-  const [users, setUsers] = useState<PlatformDirectoryUser[]>([])
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState<string | null>(null)
-  const reload = async () => setUsers(await listPlatformUsers())
-  useEffect(() => {
-    getPlatformNavigationRole().then(result => {
-      setRole(result.role)
-      if (result.role) return reload()
-      setError('Platform authorization required')
-    }).catch(e => setError(e instanceof Error ? e.message : 'Unable to load platform users'))
-  }, [])
-  const update = async (id: string, next: 'support' | 'backend' | 'none') => {
-    setBusy(id)
-    try { await setPlatformUserRole({ data: { userId: id, role: next } }); await reload(); setError('') }
-    catch (e) { setError(e instanceof Error ? e.message : 'Role update failed') }
-    finally { setBusy(null) }
-  }
-  return <main className="mx-auto max-w-4xl space-y-5 p-8">
-    <a className="text-sm underline" href="/platform-customers">Back to Platform Customers</a>
-    <h1 className="text-2xl font-semibold">Platform User Management</h1>
-    <p className="text-sm text-muted-foreground">Global Support and Backend roles are assigned here, not within customer user management.</p>
-    {error && <p role="alert" className="text-destructive">{error}</p>}
-    {role && users.map(user => <div key={user.id} className="flex items-center justify-between gap-3 rounded-md border p-4">
-      <div><p className="font-medium">{user.name || user.email}</p><p className="text-sm text-muted-foreground">{user.email}</p></div>
-      {role === 'backend' ? <select aria-label={`Platform role for ${user.email}`} className="rounded border bg-background p-2" value={user.role || 'none'} disabled={busy === user.id} onChange={e => void update(user.id, e.target.value as 'support' | 'backend' | 'none')}>
-        <option value="none">No global role</option><option value="support">Support</option><option value="backend">Backend</option>
-      </select> : <span>{user.role || 'No global role'}</span>}
-    </div>)}
-  </main>
+import {useEffect,useState} from 'react'
+import {createFileRoute} from '@tanstack/react-router'
+import {getPlatformNavigationRole} from '@/lib/platform-navigation.functions'
+import {listPlatformUsers,manageGlobalUser,type PlatformDirectoryUser} from '@/lib/platform-users.functions'
+export const Route=createFileRoute('/platform-users')({component:PlatformUsers})
+function PlatformUsers(){
+ const [role,setRole]=useState<string|null>(null),[users,setUsers]=useState<PlatformDirectoryUser[]>([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[search,setSearch]=useState(''),[filter,setFilter]=useState(''),[edit,setEdit]=useState<PlatformDirectoryUser|null>(null)
+ const reload=async()=>setUsers(await listPlatformUsers())
+ useEffect(()=>{getPlatformNavigationRole().then(async r=>{setRole(r.role);if(r.role)await reload()}).catch(e=>setMessage(String(e)))},[])
+ async function run(data:Parameters<typeof manageGlobalUser>[0]['data']){setBusy(true);try{await manageGlobalUser({data});await reload();setEdit(null);setMessage('Action completed')}catch(e){setMessage(e instanceof Error?e.message:String(e))}finally{setBusy(false)}}
+ return <main className="mx-auto max-w-5xl space-y-4 p-8"><a href="/platform-customers">Back to Platform Customers</a><h1 className="text-2xl font-semibold">Platform User Management</h1><p role="status">{message}</p>{role&&<><input placeholder="Search users" value={search} onChange={e=>setSearch(e.target.value)}/><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All roles</option><option value="backend">Backend</option><option value="support">Support</option></select>{role==='backend'&&<button onClick={()=>setEdit({id:'',name:'',email:'',role:'support',disabled:false})}>Add Global User</button>}{edit&&<form className="space-x-2 border p-4" onSubmit={e=>{e.preventDefault();void run({action:edit.id?'update':'create',id:edit.id,name:edit.name,email:edit.email,role:edit.role})}}><input required placeholder="Name" value={edit.name} onChange={e=>setEdit({...edit,name:e.target.value})}/><input required type="email" placeholder="Email" readOnly={!!edit.id} value={edit.email} onChange={e=>setEdit({...edit,email:e.target.value})}/><select value={edit.role} onChange={e=>setEdit({...edit,role:e.target.value as 'backend'|'support'})}><option value="backend">Backend</option><option value="support">Support</option></select><button disabled={busy}>Save</button><button type="button" onClick={()=>setEdit(null)}>Cancel</button></form>}{users.filter(u=>(!filter||u.role===filter)&&`${u.name} ${u.email}`.toLowerCase().includes(search.toLowerCase())).map(u=><div key={u.id} className="space-y-2 rounded border p-4"><strong>{u.name}</strong> — {u.email} — {u.role} — {u.disabled?'Disabled':'Active'}<div className="flex flex-wrap gap-4"><button disabled={busy||u.disabled} onClick={()=>{if(confirm('Send password reset?'))void run({action:'reset',id:u.id})}}>Send Password Reset</button>{role==='backend'&&<><button disabled={busy} onClick={()=>setEdit(u)}>Edit</button><button disabled={busy} onClick={()=>void run({action:u.disabled?'enable':'disable',id:u.id})}>{u.disabled?'Activate':'Deactivate'}</button><button disabled={busy} onClick={()=>void run({action:'revoke',id:u.id})}>Revoke Sessions</button><button disabled={busy} onClick={()=>{if(confirm('Delete global user?'))void run({action:'delete',id:u.id})}}>Delete</button></>}</div></div>)}</>}</main>
 }

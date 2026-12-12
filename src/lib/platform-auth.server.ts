@@ -1,4 +1,5 @@
 
+import { Resend } from 'resend'
 import { betterAuth } from 'better-auth'
 import { jwt } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
@@ -70,6 +71,7 @@ function createPlatformAuth() {
 
     advanced: {
       cookiePrefix: 'safeguard_platform',
+      crossSubDomainCookies: { enabled: true, domain: 'safeguard-rms.com' },
     },
 
     database: getPlatformDb(),
@@ -88,6 +90,13 @@ function createPlatformAuth() {
 
     emailAndPassword: {
       enabled: true,
+      disableSignUp: true,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) throw new Error('Email delivery not configured')
+        const result = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: process.env.RESEND_FROM_EMAIL, to: user.email, subject: 'SafeGuard-RMS password reset', text: `Reset your password: ${url}` })
+        if (result.error) throw new Error('Password reset delivery failed')
+      },
     },
 
     trustedOrigins: [
@@ -153,9 +162,12 @@ export function getPlatformAuth() {
 export const auth = getPlatformAuth()
 
 export async function getPlatformSession() {
-  return getPlatformAuth().api.getSession({
+  const session = await getPlatformAuth().api.getSession({
     headers: getRequestHeaders(),
   })
+  if (!session) return null
+  const active = await getPlatformDb().query('SELECT id FROM "user" WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM platform_disabled_users WHERE user_id=$1)', [session.user.id])
+  return active.rowCount ? session : null
 }
 
 export async function requirePlatformSession() {

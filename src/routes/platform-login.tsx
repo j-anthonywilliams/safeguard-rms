@@ -32,6 +32,8 @@ function PlatformLogin() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const [resetToken, setResetToken] = useState('')
+  useEffect(() => { setResetToken(new URLSearchParams(window.location.search).get('token') || '') }, [])
   const signIn = async () => {
     if (busy) return
 
@@ -39,6 +41,11 @@ function PlatformLogin() {
     setError(null)
 
     try {
+      if (resetToken) {
+        const response = await fetch('/api/platform-auth/reset-password', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:resetToken,newPassword:password})})
+        if (!response.ok) throw new Error('Password reset failed or expired')
+        window.location.replace('/platform-login'); return
+      }
       const response = await fetch(
         '/api/platform-auth/sign-in/email',
         {
@@ -135,6 +142,7 @@ function PlatformLogin() {
       return <main className="p-6 text-sm">Redirecting to platform sign-in...</main>
     }
 
+  if (resetToken) return <main className="mx-auto max-w-md space-y-4 p-8"><h1>Set your new password</h1><Input type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/><Button disabled={busy||password.length<12} onClick={()=>void signIn()}>Reset password</Button>{error&&<p role="alert">{error}</p>}</main>
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">

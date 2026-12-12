@@ -1,19 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { getAuth } from '@/lib/auth'
-import { getCustomerContext } from '@/lib/customer-context.server'
-
-async function handleCustomerAuth(request: Request) {
-  try { await getCustomerContext() } catch {
-    return new Response('Customer authentication unavailable', { status: 403 })
-  }
-  return (await getAuth()).handler(request)
-}
-
-export const Route = createFileRoute('/api/auth/$')({
-  server: {
-    handlers: {
-      GET: async ({ request }) => handleCustomerAuth(request),
-      POST: async ({ request }) => handleCustomerAuth(request),
-    },
-  },
-})
+import { getSession } from '@/lib/auth'
+import { getPlatformAuth } from '@/lib/platform-auth.server'
+export const Route=createFileRoute('/api/auth/$')({server:{handlers:{
+ GET:async({request})=>{if(!new URL(request.url).pathname.endsWith('/get-session'))return new Response(null,{status:410});try{return Response.json(await getSession(),{headers:{'Cache-Control':'no-store'}})}catch{return Response.json(null,{headers:{'Cache-Control':'no-store'}})}},
+ POST:async({request})=>{if(!new URL(request.url).pathname.endsWith('/sign-out')||request.headers.get('origin')!==new URL(request.url).origin)return new Response(null,{status:403});return getPlatformAuth().api.signOut({headers:request.headers,asResponse:true})}
+}}})
