@@ -59,7 +59,7 @@ export const getUserDirectory = createServerFn({ method: 'GET' }).handler(
       [session.user.id]
     )
 
-    const currentRole = roleResult.rows[0]?.role ?? 'user'
+    const currentRole = session.customerRole ?? 'user'
 
     if (!['admin', 'support', 'backend'].includes(currentRole)) {
       throw new Error(
@@ -147,7 +147,7 @@ export const getCurrentUserRole = createServerFn({ method: 'GET' }).handler(
     )
 
     return {
-      role: result.rows[0]?.role ?? 'user',
+      role: session.customerRole ?? 'user',
     }
   },
 )
@@ -178,7 +178,7 @@ export const updateUserRole = createServerFn({ method: 'POST' })
     )
 
     const currentRole =
-      currentRoleResult.rows[0]?.role ?? 'user'
+      session.customerRole ?? 'user'
 
     if (!canGrantRole(currentRole, data.role)) {
       throw new Error(
@@ -192,6 +192,7 @@ export const updateUserRole = createServerFn({ method: 'POST' })
       )
     }
 
+    if (data.userId.startsWith('platform-backend:')) throw new Error('Manage global users on the platform')
     const targetRoleResult = await db.query<{
       role: AccessLevel
     }>(
@@ -286,7 +287,7 @@ export const updateUserProfile = createServerFn({ method: 'POST' })
       [session.user.id]
     )
 
-    const currentRole = roleResult.rows[0]?.role ?? 'user'
+    const currentRole = session.customerRole ?? 'user'
 
     if (!['admin', 'support', 'backend'].includes(currentRole)) {
       throw new Error('Not authorized to edit user profiles')
@@ -301,6 +302,7 @@ export const updateUserProfile = createServerFn({ method: 'POST' })
           updated_at = $3
         WHERE id = $4
           AND is_archived = 0
+          AND id NOT LIKE 'platform-backend:%'
         RETURNING id
       `,
       [
@@ -340,12 +342,13 @@ export const archiveUserAccount = createServerFn({ method: 'POST' })
       [session.user.id]
     )
 
-    const currentRole = roleResult.rows[0]?.role ?? 'user'
+    const currentRole = session.customerRole ?? 'user'
 
     if (!['admin', 'support', 'backend'].includes(currentRole)) {
       throw new Error('Not authorized to archive users')
     }
 
+    if (data.userId.startsWith('platform-backend:')) throw new Error('Manage global users on the platform')
     const targetRoleResult = await db.query<{
       role: UserRoleRecord['role']
     }>(
@@ -397,12 +400,13 @@ export const restoreUserAccount = createServerFn({ method: 'POST' })
       [session.user.id]
     )
 
-    const currentRole = roleResult.rows[0]?.role ?? 'user'
+    const currentRole = session.customerRole ?? 'user'
 
     if (!['admin', 'support', 'backend'].includes(currentRole)) {
       throw new Error('Not authorized to restore users')
     }
 
+    if (data.userId.startsWith('platform-backend:')) throw new Error('Manage global users on the platform')
     const targetRoleResult = await db.query<{
       role: UserRoleRecord['role']
     }>(
@@ -459,7 +463,7 @@ export const createUserInvitation = createServerFn({ method: 'POST' })
       [session.user.id]
     )
 
-    const currentRole = roleResult.rows[0]?.role ?? 'user'
+    const currentRole = session.customerRole ?? 'user'
 
     if (!canGrantRole(currentRole, data.requestedRole)) {
       throw new Error('Not authorized to assign this role')
@@ -549,7 +553,7 @@ export const removeUserInvitation = createServerFn({ method: 'POST' })
       [session.user.id]
     )
 
-    const currentRole = roleResult.rows[0]?.role ?? 'user'
+    const currentRole = session.customerRole ?? 'user'
 
     const invitationResult = await db.query<{
       requested_role: AccessLevel

@@ -16,6 +16,8 @@ export async function requireActiveUser(): Promise<AuthorizedUser> {
     throw new Error('Authentication required')
   }
 
+  if (session.customerRole === 'backend') return { id: session.user.id, email: session.user.email, role: 'backend' }
+
   const db = await getDb()
 
   const result = await db.query<{
@@ -48,8 +50,7 @@ export async function requireActiveUser(): Promise<AuthorizedUser> {
     throw new Error('Account archived. Access denied.')
   }
 
-  const role: AccessLevel | null = session.customerRole === 'backend' ? 'backend' :
-    user.role === session.customerRole ? user.role : null
+  const role: AccessLevel | null = user.role === session.customerRole ? user.role : null
 
   if (!role) {
     throw new Error('No authorized customer or platform role assigned')

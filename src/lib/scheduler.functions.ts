@@ -50,19 +50,9 @@ async function requireSession() {
 async function getAccessLevel(
   userId: string,
 ): Promise<AccessLevel> {
-  const db = await getDb()
-
-  const result = await db.query<{ role: AccessLevel }>(
-    `
-      SELECT role
-      FROM app_roles
-      WHERE user_id = $1
-      LIMIT 1
-    `,
-    [userId],
-  )
-
-  return result.rows[0]?.role ?? 'user'
+  const session = await requireSession()
+  if (session.user.id !== userId) throw new Error('Actor mismatch')
+  return session.customerRole ?? 'user'
 }
 
 async function requireScheduleEditor(userId: string) {

@@ -161,7 +161,7 @@ export const Route = createFileRoute('/app/')({
 function LoadingShell() { return <div className="flex min-h-dvh items-center justify-center bg-background"><div className="flex items-center gap-3 text-sm text-muted-foreground"><ShieldCheck className="size-5 animate-pulse text-primary" /> Loading command center…</div></div> }
 
 function DashboardHome() {
-  const { data: session, isPending: authLoading } = authClient.useSession()
+  const { data: session, isPending: authLoading, error: authError } = authClient.useSession()
   const user = session?.user
     ? {
         id: session.user.id,
@@ -366,6 +366,7 @@ function DashboardHome() {
   }
   const printAllIncidents = () => window.print()
   if (authLoading) return <LoadingShell />
+  if (authError) return <p className="p-8">Customer access unavailable. Contact your administrator or return to <a href="https://platform.safeguard-rms.com/platform-customers">Platform Customers</a>.</p>
   if (!user) return <LoginGate />
   const recordUserId = user.id
   const displayUser = user || { id: recordUserId, email: 'development@local', displayName: 'Development officer' }
@@ -1036,6 +1037,5 @@ function Empty({ icon, text, action }: { icon: ReactNode; text: string; action: 
 function ActionCard({ icon, title, description, action, onClick, children }: { icon: ReactNode; title: string; description: string; action: string; onClick: () => void; children: ReactNode }) { return <Card className="flex items-center justify-between gap-4 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"><div className="flex min-w-0 items-center gap-4"><div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</div><div className="min-w-0"><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 truncate text-xs text-muted-foreground">{description}</p></div></div><div className="hidden items-center gap-3 sm:flex">{children}<Button variant="outline" size="sm" onClick={onClick} disabled={action === 'Read only'}>{action}</Button></div><Button variant="outline" size="icon" className="sm:hidden" onClick={onClick} disabled={action === 'Read only'} aria-label={action}><ArrowUpRight className="size-4" /></Button></Card> }
 
 function LoginGate() {
-  useEffect(() => { window.location.replace('https://login.safeguard-rms.com/platform-login') }, [])
-  return <p className="p-8">Redirecting to central sign-in…</p>
+  return <p className="p-8">Central sign-in required. <a href="https://login.safeguard-rms.com/platform-login">Sign in</a></p>
 }

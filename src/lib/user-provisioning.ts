@@ -32,6 +32,7 @@ export const reconcileCurrentUser = createServerFn({
   method: 'POST',
 }).handler(async () => {
   const session = await getSession()
+  if (session?.customerRole === 'backend') return 'backend' as const
   const authUser = session?.user
 
   if (!authUser?.id || !authUser.email) {
