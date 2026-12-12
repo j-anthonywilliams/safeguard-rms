@@ -12,6 +12,12 @@ export async function getDb(): Promise<Pool> {
   if (!customer?.provisioned || !/^\d{6}$/.test(customer.customerCode)) {
     throw new Error('Customer database unavailable')
   }
+  return getRegisteredCustomerDb(customer)
+}
+
+// Server-only: callers must authorize the selected customer before calling.
+export async function getRegisteredCustomerDb(customer: { id: string; customerCode: string }): Promise<Pool> {
+  if (!/^\d{6}$/.test(customer.customerCode)) throw new Error("Invalid customer code")
   const code = customer.customerCode
   const registry = await getPlatformDb().query<{database_name: string; database_role: string; encrypted_password: string | null}>(
     `SELECT database_name, database_role, encrypted_password FROM platform_customer_databases

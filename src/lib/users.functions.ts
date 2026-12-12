@@ -1,5 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getDb } from './db.server'
+import { getPlatformDb } from './platform-db.server'
+import { getCustomerContext } from './customer-context.server'
 import { getSession } from './auth'
 import { randomUUID } from 'node:crypto'
 import { canGrantRole } from './access-control'
@@ -186,13 +188,13 @@ export const updateUserRole = createServerFn({ method: 'POST' })
       )
     }
 
-    if (data.userId === session.user.id) {
+    if (data.userId === session.user.id && currentRole !== 'backend') {
       throw new Error(
         'You cannot change your own access level'
       )
     }
 
-    if (data.userId.startsWith('platform-backend:')) throw new Error('Manage global users on the platform')
+    if (data.userId.startsWith('platform-backend:') && currentRole !== 'backend') throw new Error('Manage global users on the platform')
     const targetRoleResult = await db.query<{
       role: AccessLevel
     }>(
@@ -252,6 +254,10 @@ export const updateUserRole = createServerFn({ method: 'POST' })
       ]
     )
 
+    if (!data.userId.startsWith('platform-backend:')) {
+      const customer = await getCustomerContext()
+      await getPlatformDb().query(`UPDATE platform_customer_memberships m SET customer_role=$3,updated_at=now() FROM platform_customer_user_mappings x WHERE x.customer_id=$1 AND x.customer_user_id=$2 AND x.status='active' AND m.customer_id=x.customer_id AND m.user_id=x.platform_user_id`, [customer.id,data.userId,data.role])
+    }
     return {
       success: true,
       role: data.role,
@@ -302,7 +308,7 @@ export const updateUserProfile = createServerFn({ method: 'POST' })
           updated_at = $3
         WHERE id = $4
           AND is_archived = 0
-          AND id NOT LIKE 'platform-backend:%'
+          AND (id NOT LIKE 'platform-backend:%' OR $5 = 'backend')
         RETURNING id
       `,
       [
@@ -310,6 +316,7 @@ export const updateUserProfile = createServerFn({ method: 'POST' })
         data.phone.trim() || null,
         new Date().toISOString(),
         data.userId,
+        currentRole,
       ]
     )
 

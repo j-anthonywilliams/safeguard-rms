@@ -19,7 +19,7 @@ export async function getSession() {
     const now = new Date().toISOString()
     const result = await db.query(`INSERT INTO users (id,email,display_name,created_at,updated_at,last_sign_in,metadata)
       VALUES ($1,$2,$3,$4,$4,$4,$5)
-      ON CONFLICT (id) DO UPDATE SET display_name=EXCLUDED.display_name,updated_at=EXCLUDED.updated_at,last_sign_in=EXCLUDED.last_sign_in
+      ON CONFLICT (id) DO UPDATE SET last_sign_in=EXCLUDED.last_sign_in
       WHERE users.email=EXCLUDED.email AND users.metadata=EXCLUDED.metadata AND users.is_archived=0
       RETURNING id`, [id,email,session.user.name,now,JSON.stringify({platformActor:session.user.id})])
     if (!result.rowCount) throw new Error('Platform audit identity unavailable')
