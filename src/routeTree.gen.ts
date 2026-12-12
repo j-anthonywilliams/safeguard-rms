@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as PlatformUsersRouteImport } from './routes/platform-users'
 import { Route as PlatformSupportCustomerRouteImport } from './routes/platform-support-customer'
+import { Route as PlatformPasswordSetupRouteImport } from './routes/platform-password-setup'
 import { Route as PlatformOidcClientsRouteImport } from './routes/platform-oidc-clients'
 import { Route as PlatformLoginRouteImport } from './routes/platform-login'
 import { Route as PlatformCustomersRouteImport } from './routes/platform-customers'
@@ -49,6 +50,11 @@ const PlatformUsersRoute = PlatformUsersRouteImport.update({
 const PlatformSupportCustomerRoute = PlatformSupportCustomerRouteImport.update({
   id: '/platform-support-customer',
   path: '/platform-support-customer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformPasswordSetupRoute = PlatformPasswordSetupRouteImport.update({
+  id: '/platform-password-setup',
+  path: '/platform-password-setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlatformOidcClientsRoute = PlatformOidcClientsRouteImport.update({
@@ -207,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-oidc-clients': typeof PlatformOidcClientsRoute
+  '/platform-password-setup': typeof PlatformPasswordSetupRoute
   '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
   '/api/test': typeof ApiTestRoute
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-oidc-clients': typeof PlatformOidcClientsRoute
+  '/platform-password-setup': typeof PlatformPasswordSetupRoute
   '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
   '/api/test': typeof ApiTestRoute
@@ -273,6 +281,7 @@ export interface FileRoutesById {
   '/platform-customers': typeof PlatformCustomersRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-oidc-clients': typeof PlatformOidcClientsRoute
+  '/platform-password-setup': typeof PlatformPasswordSetupRoute
   '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
   '/api/test': typeof ApiTestRoute
@@ -308,6 +317,7 @@ export interface FileRouteTypes {
     | '/platform-customers'
     | '/platform-login'
     | '/platform-oidc-clients'
+    | '/platform-password-setup'
     | '/platform-support-customer'
     | '/platform-users'
     | '/api/test'
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/platform-customers'
     | '/platform-login'
     | '/platform-oidc-clients'
+    | '/platform-password-setup'
     | '/platform-support-customer'
     | '/platform-users'
     | '/api/test'
@@ -373,6 +384,7 @@ export interface FileRouteTypes {
     | '/platform-customers'
     | '/platform-login'
     | '/platform-oidc-clients'
+    | '/platform-password-setup'
     | '/platform-support-customer'
     | '/platform-users'
     | '/api/test'
@@ -407,6 +419,7 @@ export interface RootRouteChildren {
   PlatformCustomersRoute: typeof PlatformCustomersRoute
   PlatformLoginRoute: typeof PlatformLoginRoute
   PlatformOidcClientsRoute: typeof PlatformOidcClientsRoute
+  PlatformPasswordSetupRoute: typeof PlatformPasswordSetupRoute
   PlatformSupportCustomerRoute: typeof PlatformSupportCustomerRoute
   PlatformUsersRoute: typeof PlatformUsersRoute
   ApiTestRoute: typeof ApiTestRoute
@@ -429,6 +442,13 @@ declare module '@tanstack/react-router' {
       path: '/platform-support-customer'
       fullPath: '/platform-support-customer'
       preLoaderRoute: typeof PlatformSupportCustomerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platform-password-setup': {
+      id: '/platform-password-setup'
+      path: '/platform-password-setup'
+      fullPath: '/platform-password-setup'
+      preLoaderRoute: typeof PlatformPasswordSetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/platform-oidc-clients': {
@@ -688,6 +708,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlatformCustomersRoute: PlatformCustomersRoute,
   PlatformLoginRoute: PlatformLoginRoute,
   PlatformOidcClientsRoute: PlatformOidcClientsRoute,
+  PlatformPasswordSetupRoute: PlatformPasswordSetupRoute,
   PlatformSupportCustomerRoute: PlatformSupportCustomerRoute,
   PlatformUsersRoute: PlatformUsersRoute,
   ApiTestRoute: ApiTestRoute,

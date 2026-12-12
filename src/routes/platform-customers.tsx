@@ -61,7 +61,6 @@ function PlatformCustomers() {
   }
 
   const [loading, setLoading] = useState(true)
-  const [opening, setOpening] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -112,28 +111,27 @@ function PlatformCustomers() {
   }
 
   async function openCustomer(customerId: string) {
-    setOpening(customerId)
+    // Open synchronously from the click so popup blockers do not block it.
+    const tab = window.open('about:blank', '_blank')
+    if (tab) tab.opener = null
     setError(null)
 
     try {
-      const route = await getAuthorizedCustomerRoute({
-        data: { customerId },
-      })
-
+      const route = await getAuthorizedCustomerRoute({ data: { customerId } })
       const destination = new URL(route.websiteUrl)
-
-      if (!['http:', 'https:'].includes(destination.protocol)) {
+      if (destination.protocol !== 'https:' ||
+          !/^[a-z0-9-]+\.safeguard-rms\.com$/.test(destination.hostname)) {
         throw new Error('Invalid customer website')
       }
-
-      window.location.assign(destination.href)
+      if (tab && !tab.closed) {
+        tab.location.replace(destination.href)
+      } else {
+        // Browser popup blocking: use a standard new-tab link as fallback.
+        setError('Your browser blocked the new tab. Allow pop-ups for SafeGuard-RMS and try again.')
+      }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Customer access denied',
-      )
-      setOpening(null)
+      if (tab && !tab.closed) tab.close()
+      setError(err instanceof Error ? err.message : 'Customer access denied')
     }
   }
 
@@ -252,10 +250,10 @@ function PlatformCustomers() {
                   <a href={`/platform-support-customer?customerId=${encodeURIComponent(customer.customerId)}`}
                     className="rounded border px-4 py-2">Support Overview</a>
                 ) : (
-                  <button type="button" disabled={opening !== null || (customer.customerRole === null && customer.platformRole !== 'backend')}
+                  <button type="button" disabled={customer.customerRole === null && customer.platformRole !== 'backend'}
                     onClick={() => openCustomer(customer.customerId)}
                     className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">
-                    {opening === customer.customerId ? 'Opening...' : customer.customerRole === null && customer.platformRole !== 'backend' ? 'Not assigned' : 'Open Customer'}
+                    {customer.customerRole === null && customer.platformRole !== 'backend' ? 'Not assigned' : 'Open Customer'}
                   </button>
                 )}
                 </div>
