@@ -1,3 +1,4 @@
+import { PlatformAccountMenu } from '@/components/PlatformAccountMenu'
 import { getPlatformNavigationRole } from '@/lib/platform-navigation.functions'
 import { getCustomerEdit, saveCustomerEdit } from '@/lib/platform-customer-edit.functions'
 import { canRegisterCustomers, registerPlatformCustomer } from '@/lib/platform-customer-registration.functions'
@@ -140,7 +141,7 @@ function PlatformCustomers() {
 
   return (
     <main className="min-h-screen bg-background text-foreground flex">
-      {globalRole && <aside className="w-56 shrink-0 border-r p-4 space-y-3" aria-label="Platform navigation"><a href="/platform-customers" aria-current="page" className="block font-medium">Platform Customers</a><a href="/platform-users" className="block text-sm">Platform User Management</a></aside>}
+      {globalRole && <aside className="w-56 shrink-0 border-r p-4 flex flex-col gap-3 sticky top-0 h-screen" aria-label="Platform navigation"><a href="/platform-customers" aria-current="page" className="block font-medium">Platform Customers</a><a href="/platform-users" className="block text-sm">Platform User Management</a><PlatformAccountMenu role={globalRole}/></aside>}
       <div className="flex-1 min-w-0 p-8">
       <div className="mx-auto max-w-4xl space-y-6">
         <div>

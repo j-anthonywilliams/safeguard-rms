@@ -88,6 +88,23 @@ function createPlatformAuth() {
       },
     },
 
+    user: {
+      changeEmail: {
+        enabled: true,
+        sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
+          if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) throw new Error('Email delivery not configured')
+          const result = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: process.env.RESEND_FROM_EMAIL, to: user.email, subject: 'Confirm SafeGuard-RMS email change', text: `Confirm your requested change to ${newEmail}: ${url}` })
+          if (result.error) throw new Error('Email change confirmation delivery failed')
+        },
+      },
+    },
+    emailVerification: {
+      sendVerificationEmail: async ({ user, url }) => {
+        if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) throw new Error('Email delivery not configured')
+        const result = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: process.env.RESEND_FROM_EMAIL, to: user.email, subject: 'Verify SafeGuard-RMS email', text: `Verify your email: ${url}` })
+        if (result.error) throw new Error('Verification delivery failed')
+      },
+    },
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,

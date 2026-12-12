@@ -1,3 +1,5 @@
+import { PlatformAccountMenu } from '@/components/PlatformAccountMenu'
+import { getPlatformNavigationRole } from '@/lib/platform-navigation.functions'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { getSupportCustomerSummary, listSupportCustomerUsers, manageSupportCustomerUser } from '@/lib/platform-support-customer.functions'
@@ -5,6 +7,8 @@ import { getSupportCustomerSummary, listSupportCustomerUsers, manageSupportCusto
 type Summary = Awaited<ReturnType<typeof getSupportCustomerSummary>>
 export const Route = createFileRoute('/platform-support-customer')({ component: SupportCustomer })
 function SupportCustomer() {
+  const [role, setRole] = useState<string | null>(null)
+  useEffect(() => { void getPlatformNavigationRole().then(r => setRole(r.role)).catch(() => setRole(null)) }, [])
   const [summary, setSummary] = useState<Summary | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
@@ -15,6 +19,7 @@ function SupportCustomer() {
   }, [])
   return <main className="mx-auto max-w-2xl space-y-5 p-8">
     <Link to="/platform-customers" className="underline">Return to Customer Management</Link>
+    {role && <PlatformAccountMenu role={role}/>}
     <h1 className="text-2xl font-semibold">Support customer overview</h1>
     {error && <p role="alert">{error}</p>}
     {!error && !summary && <p>Loading...</p>}
