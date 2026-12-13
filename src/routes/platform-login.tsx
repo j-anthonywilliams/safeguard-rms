@@ -212,6 +212,10 @@ function PlatformLogin() {
           >
             Continue with Google
           </Button>
+          <div className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground">
+            <a className="underline" href="https://safeguard-rms.com/privacy">Privacy Policy</a>
+            <a className="underline" href="https://safeguard-rms.com/terms">Terms of Service</a>
+          </div>
         </CardContent>
       </Card>
     </main>

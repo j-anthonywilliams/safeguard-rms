@@ -539,6 +539,8 @@ export default function CorporateHome() {
               <a href="#about">About</a>
               <a href="#contact">Contact</a>
               <a href={`mailto:${CONTACT_EMAIL}`}>Email Us</a>
+              <a href="/privacy">Privacy Policy</a>
+              <a href="/terms">Terms of Service</a>
             </div>
           </div>
         </div>

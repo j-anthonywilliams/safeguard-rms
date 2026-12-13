@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PlatformUsersRouteImport } from './routes/platform-users'
 import { Route as PlatformSupportCustomerRouteImport } from './routes/platform-support-customer'
 import { Route as PlatformPasswordSetupRouteImport } from './routes/platform-password-setup'
@@ -42,6 +44,16 @@ import { Route as ApiTestRouteImport } from './routes/api/test'
 import { Route as ApiPlatformAuthSplatRouteImport } from './routes/api/platform-auth/$'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlatformUsersRoute = PlatformUsersRouteImport.update({
   id: '/platform-users',
   path: '/platform-users',
@@ -216,6 +228,8 @@ export interface FileRoutesByFullPath {
   '/platform-password-setup': typeof PlatformPasswordSetupRoute
   '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/api/test': typeof ApiTestRoute
   '/app/administrative-reports': typeof AppAdministrativeReportsRoute
   '/app/cases': typeof AppCasesRoute
@@ -249,6 +263,8 @@ export interface FileRoutesByTo {
   '/platform-password-setup': typeof PlatformPasswordSetupRoute
   '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/api/test': typeof ApiTestRoute
   '/app/administrative-reports': typeof AppAdministrativeReportsRoute
   '/app/cases': typeof AppCasesRoute
@@ -284,6 +300,8 @@ export interface FileRoutesById {
   '/platform-password-setup': typeof PlatformPasswordSetupRoute
   '/platform-support-customer': typeof PlatformSupportCustomerRoute
   '/platform-users': typeof PlatformUsersRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/api/test': typeof ApiTestRoute
   '/app/administrative-reports': typeof AppAdministrativeReportsRoute
   '/app/cases': typeof AppCasesRoute
@@ -320,6 +338,8 @@ export interface FileRouteTypes {
     | '/platform-password-setup'
     | '/platform-support-customer'
     | '/platform-users'
+    | '/privacy'
+    | '/terms'
     | '/api/test'
     | '/app/administrative-reports'
     | '/app/cases'
@@ -353,6 +373,8 @@ export interface FileRouteTypes {
     | '/platform-password-setup'
     | '/platform-support-customer'
     | '/platform-users'
+    | '/privacy'
+    | '/terms'
     | '/api/test'
     | '/app/administrative-reports'
     | '/app/cases'
@@ -387,6 +409,8 @@ export interface FileRouteTypes {
     | '/platform-password-setup'
     | '/platform-support-customer'
     | '/platform-users'
+    | '/privacy'
+    | '/terms'
     | '/api/test'
     | '/app/administrative-reports'
     | '/app/cases'
@@ -422,6 +446,8 @@ export interface RootRouteChildren {
   PlatformPasswordSetupRoute: typeof PlatformPasswordSetupRoute
   PlatformSupportCustomerRoute: typeof PlatformSupportCustomerRoute
   PlatformUsersRoute: typeof PlatformUsersRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   ApiTestRoute: typeof ApiTestRoute
   ApplySlugRoute: typeof ApplySlugRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -430,6 +456,20 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/platform-users': {
       id: '/platform-users'
       path: '/platform-users'
@@ -711,6 +751,8 @@ const rootRouteChildren: RootRouteChildren = {
   PlatformPasswordSetupRoute: PlatformPasswordSetupRoute,
   PlatformSupportCustomerRoute: PlatformSupportCustomerRoute,
   PlatformUsersRoute: PlatformUsersRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   ApiTestRoute: ApiTestRoute,
   ApplySlugRoute: ApplySlugRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
