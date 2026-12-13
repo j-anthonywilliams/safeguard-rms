@@ -1032,6 +1032,59 @@ return (
   </div>
 )}
 
+function Panel({type, accessLevel, directoryUsers, caseFiles, initialIncident, onClose, onSaved}: {
+  type: 'incident' | 'equipment' | 'evidence' | 'case'; userId: string; accessLevel: AccessLevel;
+  directoryUsers: {id:string; email:string; displayName?:string|null}[]; caseFiles: CaseFile[];
+  initialIncident: Incident|null; onClose:()=>void; onSaved:()=>void;
+}) {
+  const i = initialIncident
+  const [fields,setFields] = useState<Record<string,string>>({incidentDate:i?.incidentDate?.slice(0,10)||new Date().toISOString().slice(0,10),location:i?.location||'',city:i?.city||'',state:i?.state||'',zipCode:i?.zipCode||'',subjectName:i?.subjectName||'',subjectPhone:i?.subjectPhone||'',subjectDob:i?.subjectDob?.slice(0,10)||'',narrative:i?.narrative||'',clientId:i?.clientId||'',siteId:i?.siteId||'',caseFileId:i?.caseFileId||'',caseNumber:'',title:'',name:'',serialNumber:'',assignedTo:'',itemNumber:'',description:''})
+  const [codes,setCodes] = useState<CodeDisposition[]>(i?parseCodeDispositions(i):[])
+  const [people,setPeople] = useState<IncidentPerson[]>([])
+  const [violent,setViolent] = useState(Boolean(Number(i?.violentFlag)))
+  const [ban,setBan] = useState(Boolean(Number(i?.banBarFlag)))
+  const [org,setOrg] = useState<Awaited<ReturnType<typeof getOrganizationStructure>>|null>(null)
+  const [ready,setReady] = useState(false)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  useEffect(()=>{let alive=true; (async()=>{try {
+    if(type!=='evidence') {const result=await getOrganizationStructure(); if(alive)setOrg(result)}
+    if(type==='incident'&&i?.id){const result=await getIncidentPeople({data:{incidentId:i.id}});if(alive)setPeople(result)}
+    if(alive)setReady(true)
+  }catch(e){if(alive)setError(e instanceof Error?e.message:'Unable to load form')}})();return()=>{alive=false}},[type,i?.id])
+  const change=(key:string,value:string)=>setFields(old=>({...old,[key]:value,...(key==='clientId'?{siteId:''}:{})}))
+  const field=(key:string,label:string,required=false,inputType='text')=><label className="space-y-1 text-sm">{label}<Input type={inputType} required={required} value={fields[key]||''} onChange={e=>change(key,e.target.value)}/></label>
+  const selectClass='w-full rounded-md border bg-background p-2 text-sm'
+  const allowed=canCreateRecords(accessLevel)&&(type==='incident'||accessLevel!=='investigator')
+  const save=async()=>{if(!ready||busy||!allowed)return;setBusy(true);setError('');try{
+    const assignment={clientId:fields.clientId||null,siteId:fields.siteId||null}
+    if(type==='incident'){
+      if(codes.some(c=>!c.code.trim()||!c.disposition))throw new Error('Complete or remove each incident code row')
+      await saveIncident({data:{...assignment,id:i?.id||null,reportNumber:i?.reportNumber||'',incidentDate:fields.incidentDate,location:fields.location,city:fields.city,state:fields.state,zipCode:fields.zipCode,subjectName:fields.subjectName,subjectPhone:fields.subjectPhone||null,subjectDob:fields.subjectDob||null,violentFlag:Number(violent),banBarFlag:Number(ban),incidentCodes:JSON.stringify(codes.map(c=>c.code)),disposition:JSON.stringify(codes),narrative:fields.narrative,approvalStatus:'Pending',reviewFeedback:null,reviewedBy:null,reviewedAt:null,createdAt:i?.createdAt||new Date().toISOString(),caseFileId:fields.caseFileId||null,parentIncidentId:i?.parentIncidentId||null,reportType:i?.reportType||'Original',involvedPeople:people}})
+    }else if(type==='case')await createCaseFile({data:{...assignment,caseNumber:fields.caseNumber,title:fields.title}})
+    else if(type==='equipment')await createEquipment({data:{...assignment,name:fields.name,serialNumber:fields.serialNumber,assignedTo:fields.assignedTo}})
+    else await createEvidence({data:{itemNumber:fields.itemNumber,description:fields.description,location:fields.location}})
+    toast.success('Record saved');onSaved()
+  }catch(e){setError(e instanceof Error?e.message:'Unable to save record')}finally{setBusy(false)}}
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"><section role="dialog" aria-modal="true" aria-label="Record editor" className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-xl border bg-background p-6 shadow-xl">
+    <div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-semibold">{type==='incident'?(i?.id?'Edit Incident Report':i?.parentIncidentId?'Supplemental Report':'New Incident Report'):type==='case'?'New Case File':type==='equipment'?'Equipment Record':'New Evidence'}</h2><Button type="button" variant="ghost" disabled={busy} onClick={onClose} aria-label="Close"><X/></Button></div>
+    {error&&<p role="alert" className="mb-3 text-destructive">{error}</p>}{!allowed&&<p>Not authorized to create or edit this record.</p>}
+    {!ready&&!error&&<p>Loading form…</p>}
+    {ready&&allowed&&<form onSubmit={e=>{e.preventDefault();void save()}} className="grid gap-4 sm:grid-cols-2">
+      {type!=='evidence'&&<><label className="text-sm">Client<select className={selectClass} disabled={Boolean(i?.parentIncidentId)} value={fields.clientId} onChange={e=>change('clientId',e.target.value)}><option value="">Not assigned</option>{org?.clients.filter(c=>c.status==='active'||c.id===fields.clientId).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="text-sm">Site<select className={selectClass} disabled={!fields.clientId||Boolean(i?.parentIncidentId)} value={fields.siteId} onChange={e=>change('siteId',e.target.value)}><option value="">Not assigned</option>{org?.sites.filter(s=>s.clientId===fields.clientId&&(s.status==='active'||s.id===fields.siteId)).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label></>}
+      {type==='incident'&&<>{field('incidentDate','Incident date',true,'date')}{field('location','Location',true)}{field('city','City')}{field('state','State')}{field('zipCode','ZIP code')}{field('subjectName','Subject name')}{field('subjectPhone','Subject phone')}{field('subjectDob','Subject date of birth',false,'date')}
+      <label><input type="checkbox" checked={violent} onChange={e=>setViolent(e.target.checked)}/> Violent flag</label><label><input type="checkbox" checked={ban} onChange={e=>setBan(e.target.checked)}/> Ban/bar flag</label>
+      <label className="sm:col-span-2 text-sm">Case file<select className={selectClass} disabled={Boolean(i?.parentIncidentId||i?.id)} value={fields.caseFileId} onChange={e=>change('caseFileId',e.target.value)}><option value="">Not assigned</option>{caseFiles.map(c=><option key={c.id} value={c.id}>{c.caseNumber} — {c.title}</option>)}</select></label>
+      <section className="sm:col-span-2 space-y-2"><h3 className="font-semibold">Incident codes and dispositions</h3>{codes.map((c,n)=><div key={n} className="flex gap-2"><Input aria-label="Incident code" required value={c.code} onChange={e=>setCodes(old=>old.map((v,j)=>j===n?{...v,code:e.target.value}:v))}/><select aria-label="Disposition" className={selectClass} value={c.disposition} onChange={e=>setCodes(old=>old.map((v,j)=>j===n?{...v,disposition:e.target.value}:v))}>{Array.from(new Set([c.disposition,...DISPOSITIONS])).map(d=><option key={d}>{d}</option>)}</select><Button type="button" variant="outline" onClick={()=>setCodes(old=>old.filter((_,j)=>j!==n))}>Remove</Button></div>)}<Button type="button" variant="outline" onClick={()=>setCodes(old=>[...old,{code:'',disposition:'Open'}])}>Add code</Button></section>
+      <IncidentPeopleEditor people={people} onChange={setPeople}/><label className="sm:col-span-2 text-sm">Narrative<textarea required className="w-full rounded border bg-background p-2" rows={8} value={fields.narrative} onChange={e=>change('narrative',e.target.value)}/></label></>}
+      {type==='case'&&<>{field('caseNumber','Case number',true)}{field('title','Title',true)}</>}
+      {type==='equipment'&&<>{field('name','Equipment name',true)}{field('serialNumber','Serial number',true)}<label className="text-sm">Assigned to<select className={selectClass} value={fields.assignedTo} onChange={e=>change('assignedTo',e.target.value)}><option value="">Unassigned</option>{directoryUsers.map(u=><option key={u.id} value={u.displayName||u.email}>{u.displayName||u.email}</option>)}</select></label></>}
+      {type==='evidence'&&<>{field('itemNumber','Item number',true)}{field('description','Description',true)}{field('location','Location',true)}</>}
+      <div className="sm:col-span-2 flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy?'Saving…':'Save'}</Button></div>
+    </form>}
+  </section></div>
+}
+
 function Metric({ icon, label, value, detail, accent }: { icon: ReactNode; label: string; value: string; detail: string; accent: string }) { return <Card className="relative overflow-hidden transition-transform duration-200 hover:-translate-y-0.5"><div className={`absolute inset-y-0 left-0 w-1 ${accent}`} /><CardContent className="p-5"><div className="mb-4 flex items-center justify-between"><span className="text-muted-foreground">{icon}</span><span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Live</span></div><p className="text-3xl font-semibold tracking-tight">{value}</p><p className="mt-1 text-sm font-medium">{label}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></CardContent></Card> }
 function Empty({ icon, text, action }: { icon: ReactNode; text: string; action: () => void }) { return <div className="flex flex-col items-center gap-3 px-5 py-12 text-center"><div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">{icon}</div><p className="text-sm text-muted-foreground">{text}</p><Button variant="outline" size="sm" onClick={action}>Get started</Button></div> }
 function ActionCard({ icon, title, description, action, onClick, children }: { icon: ReactNode; title: string; description: string; action: string; onClick: () => void; children: ReactNode }) { return <Card className="flex items-center justify-between gap-4 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"><div className="flex min-w-0 items-center gap-4"><div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</div><div className="min-w-0"><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 truncate text-xs text-muted-foreground">{description}</p></div></div><div className="hidden items-center gap-3 sm:flex">{children}<Button variant="outline" size="sm" onClick={onClick} disabled={action === 'Read only'}>{action}</Button></div><Button variant="outline" size="icon" className="sm:hidden" onClick={onClick} disabled={action === 'Read only'} aria-label={action}><ArrowUpRight className="size-4" /></Button></Card> }
