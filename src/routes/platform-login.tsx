@@ -34,6 +34,11 @@ function PlatformLogin() {
 
   const [resetToken, setResetToken] = useState('')
   useEffect(() => { setResetToken(new URLSearchParams(window.location.search).get('token') || '') }, [])
+  // Better Auth redirects failed social sign-ins back here with ?error=<code>.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('error')
+    if (code) setError(describeAuthError(code))
+  }, [])
   const signIn = async () => {
     if (busy) return
 
@@ -220,4 +225,20 @@ function PlatformLogin() {
       </Card>
     </main>
   )
+}
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  signup_disabled:
+    'No SafeGuard-RMS platform account exists for this Google account. Ask an administrator to invite you first.',
+  account_not_linked:
+    'Your Google account is not linked yet. Sign in with your email and password, then use "Link Google Account" on the next page.',
+  unable_to_link_account:
+    'Google could not be linked to your account. Make sure your email is verified, then try again.',
+  email_not_found:
+    'Google did not share an email address for this account.',
+  access_denied: 'Google sign-in was cancelled.',
+}
+
+function describeAuthError(code: string): string {
+  return AUTH_ERROR_MESSAGES[code] ?? `Sign-in failed (${code}). Please try again.`
 }
