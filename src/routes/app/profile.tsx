@@ -1,3 +1,4 @@
+import { EquipmentRequests } from '@/components/EquipmentRequests'
 import {
   useEffect,
   useState,
@@ -180,6 +181,7 @@ function ProfilePage() {
   return (
     <main className="min-h-dvh bg-background px-4 py-6 md:px-8 md:py-8">
       <div className="mx-auto max-w-4xl space-y-6">
+        <EquipmentRequests personal/>
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary">

@@ -1,9 +1,10 @@
+import { getEnabledModules } from '@/lib/customer-modules.functions'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
-export const Route = createFileRoute('/app/training-preview')({ component: TrainingPreview })
+export const Route = createFileRoute('/app/training-preview')({ beforeLoad: async () => { if (!(await getEnabledModules()).personnel) throw new Error('Module disabled') }, component: TrainingPreview })
 const initial = [
   { id: 'DEMO-101', name: 'Alex Morgan', role: 'Officer', course: 'Orientation & Policy Review', status: 'Complete', progress: 100 },
   { id: 'DEMO-102', name: 'Jordan Lee', role: 'Investigator', course: 'Evidence Handling', status: 'In Progress', progress: 65 },

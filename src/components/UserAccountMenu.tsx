@@ -1,3 +1,4 @@
+import { equipmentCapabilities } from '@/lib/equipment-inventory.functions'
 import { useEffect, useRef, useState } from 'react'
 import { authClient } from '@/lib/auth-client'
 import { getCurrentUserRole } from '@/lib/users.functions'
@@ -10,6 +11,8 @@ import { LogOut, Settings, UserRound } from 'lucide-react'
 import { reconcileCurrentUser } from '@/lib/user-provisioning'
 
 export function UserAccountMenu() {
+  const [equipmentAllowed,setEquipmentAllowed]=useState(false)
+  useEffect(()=>{equipmentCapabilities().then(c=>setEquipmentAllowed(c.personal)).catch(()=>{})},[])
   const [user, setUser] = useState<{
     id: string
     email?: string
@@ -165,6 +168,7 @@ export function UserAccountMenu() {
             Account settings
           </a>
 
+          {equipmentAllowed&&<a href="/app/profile#my-equipment" className="block px-3 py-2 text-sm" role="menuitem">My Equipment</a>}
           <div className="my-1 border-t border-border" />
 
           <button

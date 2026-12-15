@@ -1,3 +1,4 @@
+import { getEnabledModules } from '@/lib/customer-modules.functions'
 import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { ClientBoundary } from '@/components/ClientBoundary'
@@ -7,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { listLogRecords, saveLogRecord, type LogRecord } from '@/lib/record-logs.functions'
 import { toast } from 'sonner'
 
-export const Route = createFileRoute('/app/property')({ component: () => <ClientBoundary fallback={<div className="p-6">Loading...</div>}><LogScreen /></ClientBoundary> })
+export const Route = createFileRoute('/app/property')({ beforeLoad: async () => { if (!(await getEnabledModules()).resources) throw new Error('Module disabled') }, component: () => <ClientBoundary fallback={<div className="p-6">Loading...</div>}><LogScreen /></ClientBoundary> })
 function LogScreen() {
   const [records, setRecords] = useState<LogRecord[]>([])
   const [selected, setSelected] = useState<LogRecord | null>(null)

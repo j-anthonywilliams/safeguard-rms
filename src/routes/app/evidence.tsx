@@ -1,3 +1,4 @@
+import { getEnabledModules } from '@/lib/customer-modules.functions'
 import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { ClientBoundary } from '@/components/ClientBoundary'
@@ -8,7 +9,7 @@ import { listLogRecords, saveLogRecord, listCustodyActivity, type CustodyLogEven
 import { toast } from 'sonner'
 import { createEvidence } from '@/lib/dashboard.functions'
 
-export const Route = createFileRoute('/app/evidence')({ component: () => <ClientBoundary fallback={<div className="p-6">Loading...</div>}><LogScreen /></ClientBoundary> })
+export const Route = createFileRoute('/app/evidence')({ beforeLoad: async () => { if (!(await getEnabledModules()).resources) throw new Error('Module disabled') }, component: () => <ClientBoundary fallback={<div className="p-6">Loading...</div>}><LogScreen /></ClientBoundary> })
 function LogScreen() {
   const [records, setRecords] = useState<LogRecord[]>([])
   const [custodyEvents, setCustodyEvents] = useState<CustodyLogEvent[]>([])

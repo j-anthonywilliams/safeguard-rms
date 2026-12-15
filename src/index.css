@@ -167,3 +167,7 @@
     to   { opacity: 1; transform: translateY(0); }
   }
 }
+
+/* Native dropdown menus: preserve existing foreground colors. */
+.dark select, .dark select option, .dark select optgroup { background-color: #14243b; color-scheme: dark; }
+.dark select option:checked { background-color: #334b68; }

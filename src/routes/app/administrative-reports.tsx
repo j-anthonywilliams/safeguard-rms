@@ -1,9 +1,10 @@
+import { getEnabledModules } from '@/lib/customer-modules.functions'
 import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { getPersonnelWorkspace,createAdministrativeReport,reviewPersonnelRequest, getAdministrativeIncidentOptions } from '@/lib/personnel-workflows.functions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-export const Route=createFileRoute('/app/administrative-reports')({component:AdministrativePage})
+export const Route=createFileRoute('/app/administrative-reports')({ beforeLoad: async () => { if (!(await getEnabledModules()).personnel) throw new Error('Module disabled') },component:AdministrativePage})
 type Data=Awaited<ReturnType<typeof getPersonnelWorkspace>>
 function formatReportDate(
   value: string | Date | null | undefined

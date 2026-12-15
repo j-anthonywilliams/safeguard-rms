@@ -1,9 +1,10 @@
+import { getEnabledModules } from '@/lib/customer-modules.functions'
 import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { getPersonnelWorkspace, createTrainingClass, assignTraining, verifyTraining, getTrainingAssignableUsers } from '@/lib/personnel-workflows.functions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-export const Route = createFileRoute('/app/training')({component:TrainingPage})
+export const Route = createFileRoute('/app/training')({ beforeLoad: async () => { if (!(await getEnabledModules()).personnel) throw new Error('Module disabled') },component:TrainingPage})
 type Data = Awaited<ReturnType<typeof getPersonnelWorkspace>>
 function TrainingPage(){
  const [employees,setEmployees]=useState<{id:string;displayName:string;email:string}[]>([]),[data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[title,setTitle]=useState(''),[description,setDescription]=useState(''),[prerequisites,setPrerequisites]=useState(''),[content,setContent]=useState(''),[recurrence,setRecurrence]=useState(''),[expiration,setExpiration]=useState(''),[score,setScore]=useState(''),[classId,setClassId]=useState(''),[userId,setUserId]=useState('')

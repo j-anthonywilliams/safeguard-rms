@@ -1,3 +1,4 @@
+import { equipmentAccess, resourcesEnabled } from './equipment-access.server'
 import { validateIncidentPeople, type IncidentPerson } from '@/lib/incident-people'
 import { createServerFn } from '@tanstack/react-start'
 import { getSession } from '@/lib/auth'
@@ -119,6 +120,7 @@ export const getDashboardData = createServerFn({
   const db = await getDb()
 
 
+  const equipmentEnabled = await resourcesEnabled(customer.id)
   const canViewAllIncidents = [
     'admin',
     'backend',
@@ -308,13 +310,12 @@ export const getDashboardData = createServerFn({
         FROM equipment
         WHERE customer_id = $2
           AND (
-            user_id = $1
-            OR $3 IN ('admin', 'backend')
+            $1::text IS NOT NULL AND $3 IN ('admin', 'backend', 'supervisor') AND $4::boolean
           )
         ORDER BY updated_at DESC
         LIMIT 8
       `,
-      [userId, customer.id, accessLevel],
+      [userId, customer.id, accessLevel, equipmentEnabled],
     ),
 
     db.query<DashboardEvidence>(
@@ -1067,14 +1068,7 @@ export const createEquipment = createServerFn({
     }) => data,
   )
   .handler(async ({ data }) => {
-    const authorizedUser = await requireRole([
-      'user',
-      'supervisor',
-      'admin',
-      'backend',
-    ])
-
-    const customer = await getCustomerContext()
+    const {user: authorizedUser, customer} = await equipmentAccess()
     const db = await getDb()
     const now = new Date().toISOString()
     const clientId = data.clientId || null

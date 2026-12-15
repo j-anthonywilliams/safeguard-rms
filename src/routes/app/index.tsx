@@ -1,3 +1,4 @@
+import { equipmentCapabilities } from '@/lib/equipment-inventory.functions'
 import { IncidentPeopleEditor } from '@/components/IncidentPeopleEditor'
 import { type IncidentPerson } from '@/lib/incident-people'
 import { getMyTrainingAssignments } from '@/lib/personnel-workflows.functions'
@@ -185,6 +186,8 @@ function DashboardHome() {
       .catch(error => { if (active) toast.error(error instanceof Error ? error.message : 'Could not load case notes') })
     return () => { active = false }
   }, [openCaseId])
+  const [equipmentAllowed,setEquipmentAllowed]=useState(false)
+  useEffect(()=>{equipmentCapabilities().then(c=>setEquipmentAllowed(c.desk)).catch(()=>{})},[])
   const [equipment, setEquipment] = useState<Equipment[]>([])
   const [evidence, setEvidence] = useState<Evidence[]>([])
   const [events, setEvents] = useState<CustodyEvent[]>([])
@@ -672,7 +675,7 @@ return (
       </section>
 
       <section className="grid gap-5 lg:grid-cols-2">
-        <div id="equipment" className="scroll-mt-6">
+        {equipmentAllowed && <div id="equipment" className="scroll-mt-6">
           <ActionCard
             icon={<Crosshair />}
             title="Equipment issue desk"
@@ -680,7 +683,7 @@ return (
             action={canCreateRecords(accessLevel) ? 'Issue equipment' : 'Read only'}
             onClick={() =>
               canCreateRecords(accessLevel) &&
-              setActivePanel('equipment')
+              (window.location.href='/app/equipment')
             }
           >
             <div className="flex -space-x-2">
@@ -694,7 +697,7 @@ return (
               ))}
             </div>
           </ActionCard>
-        </div>
+        </div>}
 
         <div id="evidence" className="scroll-mt-6 grid gap-3 sm:grid-cols-2">
           <a href="/app/evidence" className="rounded-lg border p-5 hover:bg-muted/30"><h3 className="font-semibold">Evidence Log</h3><p className="text-sm text-muted-foreground">Inspect and edit evidence records</p></a>

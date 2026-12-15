@@ -1,10 +1,11 @@
+import { getEnabledModules } from '@/lib/customer-modules.functions'
 import { useEffect, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { getPersonnelWorkspace,addCandidate,addOnboardingStep,completeOnboardingStep, getOnboardingTemplates, saveOnboardingTemplate } from '@/lib/personnel-workflows.functions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RecruitmentWorkspace } from './recruitment'
-export const Route=createFileRoute('/app/onboarding')({component:OnboardingPage})
+export const Route=createFileRoute('/app/onboarding')({ beforeLoad: async () => { if (!(await getEnabledModules()).personnel) throw new Error('Module disabled') },component:OnboardingPage})
 type Data=Awaited<ReturnType<typeof getPersonnelWorkspace>>
 function OnboardingPage(){const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[name,setName]=useState(''),[email,setEmail]=useState(''),[candidateId,setCandidateId]=useState(''),[step,setStep]=useState(''),[jobTitle,setJobTitle]=useState(''),[templateName,setTemplateName]=useState(''),[templateJob,setTemplateJob]=useState(''),[reqTitle,setReqTitle]=useState(''),[reqKind,setReqKind]=useState('other'),[requirements,setRequirements]=useState<{title:string;kind:string;required:boolean}[]>([]),[templates,setTemplates]=useState<Awaited<ReturnType<typeof getOnboardingTemplates>>>([])
  const load=async()=>{try{const workspace=await getPersonnelWorkspace();setData(workspace);if(['office_staff','admin','backend'].includes(workspace.role))setTemplates(await getOnboardingTemplates());setError('')}catch(e){setError(String(e))}};useEffect(()=>{void load()},[])

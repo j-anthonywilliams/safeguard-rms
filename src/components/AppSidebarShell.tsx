@@ -1,3 +1,4 @@
+import { equipmentCapabilities } from '@/lib/equipment-inventory.functions'
 /**
  * Collapsible SaaS sidebar — OPT-IN (rendered by SharedAppLayout, which the
  * template root does NOT apply by default). Only reach for this when building a
@@ -88,6 +89,7 @@ const NAV_ITEMS: NavItemDef[] = [
     href: '/app/equipment',
     icon: <Package className="h-4 w-4" />,
     label: 'Equipment desk',
+    allowedRoles: ['backend','admin','supervisor'],
   },
   {
     href: '/app/evidence',
@@ -270,7 +272,10 @@ export function AppSidebarShell() {
     setExpanded(next)
     try { localStorage.setItem(GROUP_KEY, JSON.stringify(next)) } catch { /* Storage is optional. */ }
   }
+  const [equipmentAllowed,setEquipmentAllowed]=useState(false)
+  useEffect(()=>{equipmentCapabilities().then(c=>setEquipmentAllowed(c.desk)).catch(()=>{})},[])
   const visibleItems = NAV_ITEMS.filter(item =>
+    (item.href!=='/app/equipment'||equipmentAllowed) &&
     (!item.allowedRoles || item.allowedRoles.includes(accessLevel)) &&
     (!item.requiresManagement || canManageUsers(accessLevel)))
 

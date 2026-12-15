@@ -16,6 +16,7 @@ import { Route as PlatformSupportCustomerRouteImport } from './routes/platform-s
 import { Route as PlatformPasswordSetupRouteImport } from './routes/platform-password-setup'
 import { Route as PlatformOidcClientsRouteImport } from './routes/platform-oidc-clients'
 import { Route as PlatformLoginRouteImport } from './routes/platform-login'
+import { Route as PlatformEditCustomerRouteImport } from './routes/platform-edit-customer'
 import { Route as PlatformCustomersRouteImport } from './routes/platform-customers'
 import { Route as PlatformConsentRouteImport } from './routes/platform-consent'
 import { Route as CustomerUnavailableRouteImport } from './routes/customer-unavailable'
@@ -77,6 +78,11 @@ const PlatformOidcClientsRoute = PlatformOidcClientsRouteImport.update({
 const PlatformLoginRoute = PlatformLoginRouteImport.update({
   id: '/platform-login',
   path: '/platform-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformEditCustomerRoute = PlatformEditCustomerRouteImport.update({
+  id: '/platform-edit-customer',
+  path: '/platform-edit-customer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlatformCustomersRoute = PlatformCustomersRouteImport.update({
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-consent': typeof PlatformConsentRoute
   '/platform-customers': typeof PlatformCustomersRoute
+  '/platform-edit-customer': typeof PlatformEditCustomerRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-oidc-clients': typeof PlatformOidcClientsRoute
   '/platform-password-setup': typeof PlatformPasswordSetupRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-consent': typeof PlatformConsentRoute
   '/platform-customers': typeof PlatformCustomersRoute
+  '/platform-edit-customer': typeof PlatformEditCustomerRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-oidc-clients': typeof PlatformOidcClientsRoute
   '/platform-password-setup': typeof PlatformPasswordSetupRoute
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/customer-unavailable': typeof CustomerUnavailableRoute
   '/platform-consent': typeof PlatformConsentRoute
   '/platform-customers': typeof PlatformCustomersRoute
+  '/platform-edit-customer': typeof PlatformEditCustomerRoute
   '/platform-login': typeof PlatformLoginRoute
   '/platform-oidc-clients': typeof PlatformOidcClientsRoute
   '/platform-password-setup': typeof PlatformPasswordSetupRoute
@@ -333,6 +342,7 @@ export interface FileRouteTypes {
     | '/customer-unavailable'
     | '/platform-consent'
     | '/platform-customers'
+    | '/platform-edit-customer'
     | '/platform-login'
     | '/platform-oidc-clients'
     | '/platform-password-setup'
@@ -368,6 +378,7 @@ export interface FileRouteTypes {
     | '/customer-unavailable'
     | '/platform-consent'
     | '/platform-customers'
+    | '/platform-edit-customer'
     | '/platform-login'
     | '/platform-oidc-clients'
     | '/platform-password-setup'
@@ -404,6 +415,7 @@ export interface FileRouteTypes {
     | '/customer-unavailable'
     | '/platform-consent'
     | '/platform-customers'
+    | '/platform-edit-customer'
     | '/platform-login'
     | '/platform-oidc-clients'
     | '/platform-password-setup'
@@ -441,6 +453,7 @@ export interface RootRouteChildren {
   CustomerUnavailableRoute: typeof CustomerUnavailableRoute
   PlatformConsentRoute: typeof PlatformConsentRoute
   PlatformCustomersRoute: typeof PlatformCustomersRoute
+  PlatformEditCustomerRoute: typeof PlatformEditCustomerRoute
   PlatformLoginRoute: typeof PlatformLoginRoute
   PlatformOidcClientsRoute: typeof PlatformOidcClientsRoute
   PlatformPasswordSetupRoute: typeof PlatformPasswordSetupRoute
@@ -503,6 +516,13 @@ declare module '@tanstack/react-router' {
       path: '/platform-login'
       fullPath: '/platform-login'
       preLoaderRoute: typeof PlatformLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platform-edit-customer': {
+      id: '/platform-edit-customer'
+      path: '/platform-edit-customer'
+      fullPath: '/platform-edit-customer'
+      preLoaderRoute: typeof PlatformEditCustomerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/platform-customers': {
@@ -746,6 +766,7 @@ const rootRouteChildren: RootRouteChildren = {
   CustomerUnavailableRoute: CustomerUnavailableRoute,
   PlatformConsentRoute: PlatformConsentRoute,
   PlatformCustomersRoute: PlatformCustomersRoute,
+  PlatformEditCustomerRoute: PlatformEditCustomerRoute,
   PlatformLoginRoute: PlatformLoginRoute,
   PlatformOidcClientsRoute: PlatformOidcClientsRoute,
   PlatformPasswordSetupRoute: PlatformPasswordSetupRoute,

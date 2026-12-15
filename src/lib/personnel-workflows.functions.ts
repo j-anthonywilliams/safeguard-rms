@@ -1,3 +1,4 @@
+import { requireCustomerModule } from './customer-modules.server'
 import { createServerFn } from '@tanstack/react-start'
 import { getDb } from '@/lib/db.server'
 import { requireActiveUser, requireRole } from '@/lib/authorization.server'
@@ -13,6 +14,8 @@ async function audit(customerId: string, actorId: string, kind: string, recordId
 }
 
 export const getPersonnelWorkspace = createServerFn({method:'GET'}).handler(async () => {
+ await requireCustomerModule('personnel')
+
   const user = await requireActiveUser()
   if (user.role === 'investigator') throw new Error('Investigator cannot access personnel data')
   const customer = await getCustomerContext()
@@ -32,6 +35,8 @@ export const getPersonnelWorkspace = createServerFn({method:'GET'}).handler(asyn
 
 // Customer-scoped employees available for training assignment.
 export const getTrainingAssignableUsers = createServerFn({method:'GET'}).handler(async () => {
+ await requireCustomerModule('personnel')
+
   await requireRole([...managers])
   const customer = await getCustomerContext()
   const result = await (await getDb()).query<{id:string;displayName:string;email:string}>(`
@@ -50,6 +55,8 @@ export const getTrainingAssignableUsers = createServerFn({method:'GET'}).handler
 
 // Only incident reports the caller is permitted to reference are selectable.
 export const getAdministrativeIncidentOptions = createServerFn({method:'GET'}).handler(async () => {
+ await requireCustomerModule('personnel')
+
   const user=await requireRole([...managers]);const customer=await getCustomerContext()
   const result=await (await getDb()).query<{id:string;reportNumber:string;incidentDate:string}>(`
     SELECT i.id,i.report_number AS "reportNumber",i.incident_date AS "incidentDate"
@@ -67,6 +74,8 @@ export const getAdministrativeIncidentOptions = createServerFn({method:'GET'}).h
 export const createTrainingClass = createServerFn({method:'POST'})
  .inputValidator((data:{title:string;description:string;prerequisites:string;content:string;recurrenceDays:number|null;expirationDays:number|null;passingScore:number|null})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireRole([...managers]); const customer=await getCustomerContext()
    const title=trim(data.title,160); if(!title) throw new Error('Class title required')
    for(const days of [data.recurrenceDays,data.expirationDays]) if(days!==null && (!Number.isInteger(days)||days<=0||days>36500)) throw new Error('Invalid interval')
@@ -79,6 +88,8 @@ export const createTrainingClass = createServerFn({method:'POST'})
 export const assignTraining = createServerFn({method:'POST'})
  .inputValidator((data:{classId:string;userId:string})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireRole([...managers]);const customer=await getCustomerContext();const db=await getDb()
    const result=await db.query(`INSERT INTO personnel_training_assignments (id,customer_id,class_id,user_id) SELECT $1,$2,c.id,u.id FROM personnel_training_classes c JOIN users u ON u.id=$4 AND COALESCE(u.is_archived,0)=0 WHERE c.id=$3 AND c.customer_id=$2 AND (EXISTS(SELECT 1 FROM user_customer_assignments a WHERE a.user_id=u.id AND a.customer_id=$2) OR EXISTS(SELECT 1 FROM user_client_assignments a WHERE a.user_id=u.id AND a.customer_id=$2) OR EXISTS(SELECT 1 FROM user_site_assignments a WHERE a.user_id=u.id AND a.customer_id=$2)) ON CONFLICT(customer_id,class_id,user_id) DO NOTHING RETURNING id`,[id(),customer.id,data.classId,data.userId]);if(!result.rowCount) throw new Error('Assignment unavailable or already exists')
    await audit(customer.id,user.id,'training_class',data.classId,'assigned',data.userId);return {ok:true}
@@ -87,6 +98,8 @@ export const assignTraining = createServerFn({method:'POST'})
 export const verifyTraining = createServerFn({method:'POST'})
  .inputValidator((data:{assignmentId:string})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireRole([...managers]);const customer=await getCustomerContext()
    const result=await (await getDb()).query(`UPDATE personnel_training_assignments SET status='completed',completed_at=now(),verified_by=$3 WHERE id=$1 AND customer_id=$2 AND status='assigned' RETURNING id`,[data.assignmentId,customer.id,user.id]);if(!result.rowCount) throw new Error('Assignment not found or completed')
    await audit(customer.id,user.id,'training_assignment',data.assignmentId,'manually_verified');return {ok:true}
@@ -94,6 +107,8 @@ export const verifyTraining = createServerFn({method:'POST'})
 
 // Template definitions are customer-scoped. A candidate receives a snapshot at creation.
 export const getOnboardingTemplates = createServerFn({method:'GET'}).handler(async () => {
+ await requireCustomerModule('personnel')
+
   await requireRole(['office_staff','admin','backend'])
   const customer=await getCustomerContext()
   const result=await (await getDb()).query<{id:string;name:string;jobTitle:string|null;requirements:{title:string;kind:string;required:boolean}[]}>(
@@ -106,6 +121,8 @@ export const getOnboardingTemplates = createServerFn({method:'GET'}).handler(asy
 export const saveOnboardingTemplate = createServerFn({method:'POST'})
  .inputValidator((data:{name:string;jobTitle:string|null;requirements:{title:string;kind:string;required:boolean}[]})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireRole(['office_staff','admin','backend']);const customer=await getCustomerContext()
    const name=trim(data.name,160),jobTitle=data.jobTitle?trim(data.jobTitle,160):null
    if(!name||!Array.isArray(data.requirements)||data.requirements.length>100)throw new Error('Invalid template')
@@ -130,6 +147,8 @@ export const saveOnboardingTemplate = createServerFn({method:'POST'})
  })
 
 export const getMyTrainingAssignments = createServerFn({method:'GET'}).handler(async()=>{
+ await requireCustomerModule('personnel')
+
  const user=await requireActiveUser();const customer=await getCustomerContext()
  if(user.role==='support'||user.role==='investigator')return []
  const result=await (await getDb()).query<{id:string;title:string;status:string;assignedAt:string;expirationDays:number|null}>(
@@ -140,6 +159,8 @@ export const getMyTrainingAssignments = createServerFn({method:'GET'}).handler(a
 export const addCandidate = createServerFn({method:'POST'})
  .inputValidator((data:{fullName:string;email:string;jobTitle?:string})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireRole(['office_staff','admin','backend']);const customer=await getCustomerContext();const db=await getDb()
    const email=trim(data.email.toLowerCase(),254);const name=trim(data.fullName,160)
    if(!name||!/^\S+@\S+\.\S+$/.test(email))throw new Error('Valid name and email required')
@@ -160,6 +181,8 @@ export const addCandidate = createServerFn({method:'POST'})
 export const addOnboardingStep = createServerFn({method:'POST'})
  .inputValidator((data:{candidateId:string;title:string})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireRole(['office_staff','admin','backend']);const customer=await getCustomerContext();const title=trim(data.title,200);if(!title)throw new Error('Step title required')
    const key=id();const result=await (await getDb()).query(`INSERT INTO personnel_onboarding_steps (id,customer_id,candidate_id,title) SELECT $1,$2,id,$4 FROM personnel_candidates WHERE id=$3 AND customer_id=$2 RETURNING id`,[key,customer.id,data.candidateId,title]);if(!result.rowCount)throw new Error('Candidate not found')
    await audit(customer.id,user.id,'onboarding_step',key,'created');return {id:key}
@@ -168,6 +191,8 @@ export const addOnboardingStep = createServerFn({method:'POST'})
 export const completeOnboardingStep = createServerFn({method:'POST'})
  .inputValidator((data:{stepId:string})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireRole(['office_staff','admin','backend']);const customer=await getCustomerContext()
    const result=await (await getDb()).query(`UPDATE personnel_onboarding_steps SET completed_at=now(),completed_by=$3 WHERE id=$1 AND customer_id=$2 AND completed_at IS NULL RETURNING id`,[data.stepId,customer.id,user.id]);if(!result.rowCount)throw new Error('Step unavailable')
    await audit(customer.id,user.id,'onboarding_step',data.stepId,'manually_verified');return {ok:true}
@@ -176,6 +201,8 @@ export const completeOnboardingStep = createServerFn({method:'POST'})
 export const createAdministrativeReport = createServerFn({method:'POST'})
  .inputValidator((data:{title:string;narrative:string;subjectUserId:string|null;incidentDate:string|null;reportReason:string;otherReason:string;incidentLocation:string;involvedPerson:string;witnesses:string;actionsTaken:string;incidentId:string|null})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireRole([...managers]);const customer=await getCustomerContext();const db=await getDb()
    const title=trim(data.title,180),narrative=trim(data.narrative,30000)
    const reasons=['administrative','injured_on_duty','use_of_force','lost_department_property','damaged_department_property','lost_citizen_property','damaged_citizen_property','department_vehicle_accident','other']
@@ -195,6 +222,8 @@ export const createAdministrativeReport = createServerFn({method:'POST'})
 export const reviewPersonnelRequest = createServerFn({method:'POST'})
  .inputValidator((data:{kind:'administrative_report'|'time_off';id:string;decision:'approved'|'rejected';note:string})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireRole([...reviewers]);const customer=await getCustomerContext();const table=data.kind==='time_off'?'personnel_time_off_requests':'personnel_administrative_reports';const note=trim(data.note,5000)
    if(data.decision==='rejected'&&!note)throw new Error('Rejection reason required')
    if(data.kind==='administrative_report') {
@@ -216,6 +245,8 @@ export const reviewPersonnelRequest = createServerFn({method:'POST'})
 export const requestTimeOff = createServerFn({method:'POST'})
  .inputValidator((data:{startDate:string;endDate:string;reason:string})=>data)
  .handler(async ({data})=>{
+ await requireCustomerModule('personnel')
+
    const user=await requireActiveUser();if(user.role==='investigator')throw new Error('Investigator cannot access personnel data');const customer=await getCustomerContext()
    if(!/^\d{4}-\d{2}-\d{2}$/.test(data.startDate)||!/^\d{4}-\d{2}-\d{2}$/.test(data.endDate)||data.endDate<data.startDate)throw new Error('Valid date range required')
    const key=id();await (await getDb()).query(`INSERT INTO personnel_time_off_requests (id,customer_id,user_id,start_date,end_date,reason) VALUES ($1,$2,$3,$4,$5,$6)`,[key,customer.id,user.id,data.startDate,data.endDate,trim(data.reason,2000)]);await audit(customer.id,user.id,'time_off',key,'submitted');return {id:key}

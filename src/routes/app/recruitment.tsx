@@ -1,3 +1,4 @@
+import { getEnabledModules } from '@/lib/customer-modules.functions'
 import { useEffect, useState } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { checkModuleAccess } from '@/lib/module-access.functions'
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 export const Route = createFileRoute('/app/recruitment')({
-  beforeLoad: async () => { if (!(await checkModuleAccess({ data: { module: 'recruitment' } }))) throw redirect({ to: '/app' }) },
+  beforeLoad: async () => { if (!(await getEnabledModules()).personnel) throw new Error('Module disabled'); if (!(await checkModuleAccess({ data: { module: 'recruitment' } }))) throw redirect({ to: '/app' }) },
   component:RecruitmentWorkspace})
 type Workspace = Awaited<ReturnType<typeof listRecruitment>>
 export function RecruitmentWorkspace(){

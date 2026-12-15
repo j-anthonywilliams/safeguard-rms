@@ -1,3 +1,4 @@
+import { requireCustomerModule } from './customer-modules.server'
 import { createServerFn } from '@tanstack/react-start'
 import { getDb } from '@/lib/db.server'
 import { requireRole } from '@/lib/authorization.server'
@@ -11,6 +12,8 @@ const propertyAllowed = ['user', 'office_staff', 'supervisor', 'admin', 'backend
 export const listLogRecords = createServerFn({ method: 'GET' })
   .inputValidator((data: { kind: LogKind }) => data)
   .handler(async ({ data }) => {
+ await requireCustomerModule('resources')
+
     const user = await requireRole(data.kind === 'property' ? [...propertyAllowed] : [...allowed])
     const customer = await getCustomerContext()
     const db = await getDb()
@@ -25,6 +28,8 @@ export const listLogRecords = createServerFn({ method: 'GET' })
 export const saveLogRecord = createServerFn({ method: 'POST' })
   .inputValidator((data: { kind: LogKind; id: string | null; itemNumber: string; description: string; location: string }) => data)
   .handler(async ({ data }) => {
+ await requireCustomerModule('resources')
+
     const user = await requireRole(data.kind === 'property' ? [...propertyAllowed] : [...allowed])
     const customer = await getCustomerContext()
     const db = await getDb()
@@ -57,6 +62,8 @@ export interface CustodyLogEvent {
 
 export const listCustodyActivity = createServerFn({ method: 'GET' })
   .handler(async () => {
+ await requireCustomerModule('resources')
+
     const user = await requireRole([...allowed])
     const customer = await getCustomerContext()
     const result = await (await getDb()).query<CustodyLogEvent>(
